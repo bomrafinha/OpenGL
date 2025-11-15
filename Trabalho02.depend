@@ -144,3 +144,84 @@
 	<intrin.h>
 	<arm_neon.h>
 
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/stb_image.cpp
+	"stb_image.h"
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763246071 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	"stb_image.h"
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	"shader_m.h"
+	"camera.h"
+	"mesh_primitives.h"
+	"scene_builder.h"
+	"renderer.h"
+	<vector>
+	<iostream>
+	<fstream>
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/shader_m.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<string>
+	<fstream>
+	<sstream>
+	<iostream>
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/camera.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<vector>
+
+1763236460 /home/rafinha/Projetos/Trabalho_CG_02/mesh_primitives.h
+	<GL/glew.h>
+	<vector>
+
+1763241033 /home/rafinha/Projetos/Trabalho_CG_02/scene_builder.h
+	"mesh_primitives.h"
+	<glm/glm.hpp>
+	<vector>
+	<string>
+
+1763241342 /home/rafinha/Projetos/Trabalho_CG_02/renderer.h
+	<vector>
+	<glm/glm.hpp>
+	"scene_builder.h"
+	"shader_m.h"
+
+1763239190 source:/home/rafinha/Projetos/Trabalho_CG_02/mesh_primitives.cpp
+	"mesh_primitives.h"
+	<glm/glm.hpp>
+	<cmath>
+
+1763246334 source:/home/rafinha/Projetos/Trabalho_CG_02/renderer.cpp
+	<GL/glew.h>
+	"renderer.h"
+	<glm/gtc/matrix_transform.hpp>
+	<iostream>
+
+1763246534 source:/home/rafinha/Projetos/Trabalho_CG_02/scene_builder.cpp
+	"scene_builder.h"
+	<glm/gtc/matrix_transform.hpp>
+

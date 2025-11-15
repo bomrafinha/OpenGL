@@ -9,6 +9,5 @@ uniform mat4 projection;
 
 void main()
 {
-    // vertex transform: aPos já na posição do modelo (model é escalado no CPU)
     gl_Position = projection * view * model * vec4(aPos, 1.0);
 }

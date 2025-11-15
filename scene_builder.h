@@ -2,10 +2,14 @@
 #include "mesh_primitives.h"
 #include <glm/glm.hpp>
 #include <vector>
+#include <string>
+
 struct SceneObject {
-    Mesh mesh;          // reference mesh (VAO etc)
-    GLuint texture;     // texture id (0 = none)
+    Mesh mesh;
+    GLuint texture;
     glm::mat4 model;
     std::string name;
+    bool outline = true; // novo: por padrão desenha outline, permitimos desligar por objeto
 };
+
 void buildSampleHouse(std::vector<SceneObject>& out, const Mesh& cube, const Mesh& plane, const Mesh& cyl, GLuint texWall, GLuint texWood, GLuint texTile);

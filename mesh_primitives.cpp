@@ -1,4 +1,7 @@
 #include "mesh_primitives.h"
+
+#include <glm/glm.hpp>
+
 #include <cmath>
 
 // helper: create and upload VAO/VBO
