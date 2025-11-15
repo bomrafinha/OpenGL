@@ -1,5 +1,3 @@
-
-
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include "stb_image.h"
@@ -38,6 +36,9 @@ glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
 
 int textura = 1;
 
+// mouse sensitivity (ajuste aqui)
+float mouseSensitivity = 1.0f;
+
 int main()
 {
     // glfw: initialize and configure
@@ -61,12 +62,20 @@ int main()
         return -1;
     }
     glfwMakeContextCurrent(window);
+
+    // limit FPS to monitor refresh (V-Sync) — evita FPS absurdamente altos e ajuda no comportamento consistente da câmera
+    glfwSwapInterval(1);
+
+    // enable raw mouse motion if available (optional)
+    if (glfwRawMouseMotionSupported())
+        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
+
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
 
     // tell GLFW to capture our mouse
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 
     // glew: load all OpenGL function pointers
     // ---------------------------------------
@@ -304,11 +313,15 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
         firstMouse = false;
     }
 
-    float xoffset = xpos - lastX;
-    float yoffset = lastY - ypos; // reversed since y-coordinates go from bottom to top
+    float xoffset = (float)(xpos - lastX);
+    float yoffset = (float)(lastY - ypos); // reversed since y-coordinates go from bottom to top
 
-    lastX = xpos;
-    lastY = ypos;
+    lastX = (float)xpos;
+    lastY = (float)ypos;
+
+    // apply sensitivity (não multiplicar por deltaTime)
+    xoffset *= mouseSensitivity;
+    yoffset *= mouseSensitivity;
 
     camera.ProcessMouseMovement(xoffset, yoffset);
 }
@@ -358,4 +371,3 @@ unsigned int loadTexture(char const * path)
 
     return textureID;
 }
-
