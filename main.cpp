@@ -6,8 +6,8 @@
 #include "vendor/stb_image.h"
 
 // Dimensões da janela
-float LARGURA = 1366.0;
-float ALTURA = 768.0;
+float LARGURA = 1366.0f;
+float ALTURA = 768.0f;
 
 // Flag para controlar se o botão esquerdo do mouse está pressionado
 bool lbutton_down = false;
@@ -16,11 +16,11 @@ bool lbutton_down = false;
 std::string SHADER = "shaders/BuckleUp.glsl";
 std::string TITULO = SHADER;
 
-// Localizações dos uniforms do shader (variáveis passadas para o shader)
-unsigned int u_time;       // Tempo decorrido desde o início
-unsigned int u_resolution; // Resolução da janela
-unsigned int u_mouse;      // Posição do mouse
-unsigned int u_channel0;   // Textura do canal 0
+// Localizações dos uniforms do shader (usar GLint)
+GLint u_time = -1;       // Tempo decorrido desde o início
+GLint u_resolution = -1; // Resolução da janela
+GLint u_mouse = -1;      // Posição do mouse
+GLint u_channel0 = -1;   // Textura do canal 0
 
 // Carrega uma textura de arquivo e a vincula a um slot específico
 static unsigned int loadTexture(const std::string& path, unsigned int slot)
@@ -37,7 +37,7 @@ static unsigned int loadTexture(const std::string& path, unsigned int slot)
         return 0;
     }
 
-    unsigned int texture;
+    unsigned int texture = 0;
     glGenTextures(1, &texture);                    // Gera um ID de textura
     glActiveTexture(GL_TEXTURE0 + slot);           // Ativa o slot da textura
     glBindTexture(GL_TEXTURE_2D, texture);         // Vincula a textura
@@ -50,8 +50,10 @@ static unsigned int loadTexture(const std::string& path, unsigned int slot)
     // Define o comportamento de wrapping (repetição)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    stbi_image_free(m_LocalBuffer);                // Libera a memória da imagem
-    glBindTexture(GL_TEXTURE_2D, 0);               // Desvíncula a textura
+
+    stbi_image_free(m_LocalBuffer);
+    // NÃO desbind aqui: deixe a textura ligada no texture unit para que o shader possa usá-la
+    // glBindTexture(GL_TEXTURE_2D, 0);
 
     return texture;
 }
@@ -81,7 +83,7 @@ static void cursor_position_callback(GLFWwindow* window, double xpos, double ypo
     float MOUSE_X = (float)xpos;
     float MOUSE_Y = ALTURA - (float)ypos; // Inverte Y (OpenGL usa origem inferior esquerda)
     // Se o botão esquerdo estiver pressionado, atualiza a posição do mouse no shader
-    if (lbutton_down) {
+    if (lbutton_down && u_mouse != -1) {
         glUniform4f(u_mouse, MOUSE_X, MOUSE_Y, MOUSE_X, MOUSE_Y);
     }
 }
@@ -99,17 +101,17 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     }
     // Botão direito: reseta a posição do mouse no shader
     if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-        glUniform4f(u_mouse, 0.0, 0.0, 0.0, 0.0);
+        if (u_mouse != -1) glUniform4f(u_mouse, 0.0, 0.0, 0.0, 0.0);
     }
 }
 
 // Callback para redimensionamento da janela
 void window_size_callback(GLFWwindow* window, int width, int height)
 {
-    LARGURA = width;
-    ALTURA = height;
+    LARGURA = (float)width;
+    ALTURA = (float)height;
     // Atualiza a resolução no shader
-    glUniform3f(u_resolution, LARGURA, ALTURA, 0);
+    if (u_resolution != -1) glUniform3f(u_resolution, LARGURA, ALTURA, 0.0f);
 }
 
 // Callback para redimensionamento do framebuffer
@@ -127,13 +129,13 @@ int main(void)
     if (!glfwInit())
         return -1;
 
-    // Configura a versão do OpenGL (4.0 Core Profile)
+    // Configura a versão do OpenGL (você pode ajustar para 3.3 se necessário)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     // Cria a janela
-    window = glfwCreateWindow(LARGURA, ALTURA, TITULO.c_str(), NULL, NULL);
+    window = glfwCreateWindow((int)LARGURA, (int)ALTURA, TITULO.c_str(), NULL, NULL);
     if (!window) {
         glfwTerminate();
         return -1;
@@ -148,7 +150,8 @@ int main(void)
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwMakeContextCurrent(window);
 
-    // Inicializa o GLEW
+    // Inicializa o GLEW (glewExperimental recomendado)
+    glewExperimental = GL_TRUE;
     if (glewInit() != GLEW_OK) {
         std::cout << "Ocorreu um erro iniciando GLEW!" << std::endl;
     } else {
@@ -179,7 +182,7 @@ int main(void)
     unsigned int buffer;
     glGenBuffers(1, &buffer);
     glBindBuffer(GL_ARRAY_BUFFER, buffer);
-    glBufferData(GL_ARRAY_BUFFER, 4 * 2 * sizeof(float), positions, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(positions), positions, GL_STATIC_DRAW);
 
     // Define o layout dos vértices (2 floats por vértice = posição X,Y)
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), 0);
@@ -189,34 +192,34 @@ int main(void)
     unsigned int ibo;
     glGenBuffers(1, &ibo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 * sizeof(unsigned int), indices, GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
     // Carrega e compila os shaders
     std::string vertexShader = parseShader("shaders/vertex.glsl");
-    std::string fragmentShader = parseShader(SHADER.c_str());
+    std::string fragmentShader = parseShader(SHADER);
     unsigned int shader = createShaders(vertexShader, fragmentShader);
-
-    // Desvíncula temporariamente os objetos OpenGL
-    glCall(glUseProgram(0));
-    glCall(glBindBuffer(GL_ARRAY_BUFFER, 0));
-    glCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0));
-    glCall(glBindVertexArray(0));
-
-    // Carrega a textura no slot 3
-    unsigned int tex0 = loadTexture("res/images/gremio.png", 3);
 
     // Ativa o programa shader
     glCall(glUseProgram(shader));
 
-    // Obtém as localizações dos uniforms no shader
+    // Obtém as localizações dos uniforms no shader (verificar se -1)
     u_time = glGetUniformLocation(shader, "iTime");
     u_resolution = glGetUniformLocation(shader, "iResolution");
     u_mouse = glGetUniformLocation(shader, "iMouse");
     u_channel0 = glGetUniformLocation(shader, "iChannel0");
 
-    // Define valores iniciais dos uniforms
-    glUniform1i(u_channel0, 3);                      // Vincula a textura do slot 3
-    glUniform4f(u_mouse, 0.0f, 0.0f, 0.0f, 0.0f);   // Mouse inicial na origem
+    if (u_channel0 == -1) std::cerr << "Warning: iChannel0 não encontrado no shader\n";
+    if (u_time == -1) std::cerr << "Warning: iTime não encontrado no shader\n";
+    if (u_resolution == -1) std::cerr << "Warning: iResolution não encontrado no shader\n";
+    if (u_mouse == -1) std::cerr << "Warning: iMouse não encontrado no shader\n";
+
+    // Carrega a textura no slot 3
+    unsigned int tex0 = loadTexture("res/images/gremio.png", 3);
+    if (tex0 == 0) std::cerr << "Erro ao carregar textura res/images/gremio.png\n";
+
+    // Configure sampler para o slot (só faz sentido se u_channel0 != -1)
+    if (u_channel0 != -1) glUniform1i(u_channel0, 3);
+    if (u_mouse != -1) glUniform4f(u_mouse, 0.0f, 0.0f, 0.0f, 0.0f);
 
     // Vincula os objetos necessários para o render
     glCall(glBindVertexArray(vao));
@@ -227,18 +230,29 @@ int main(void)
 
     // Loop principal de renderização
     while (!glfwWindowShouldClose(window)) {
+        // Antes do draw, assegure que a textura está ligada no texture unit correto
+        if (tex0 != 0) {
+            glActiveTexture(GL_TEXTURE0 + 3);
+            glBindTexture(GL_TEXTURE_2D, tex0);
+        }
+
+        // Atualizações de uniforms
+        if (u_resolution != -1) glUniform3f(u_resolution, LARGURA, ALTURA, 0.0f);
+        if (u_time != -1) glUniform1f(u_time, (float)glfwGetTime());
+
         glCall(glClear(GL_COLOR_BUFFER_BIT));                     // Limpa o buffer de cores
         glCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr)); // Desenha o quadrado
-        glUniform3f(u_resolution, LARGURA, ALTURA, 0);            // Atualiza resolução
-        glUniform1f(u_time, (float)glfwGetTime());                // Atualiza tempo
+
         glfwSwapBuffers(window);                                  // Troca os buffers (double buffering)
         glfwPollEvents();                                         // Processa eventos
     }
 
     // Limpeza: libera recursos
     glCall(glDeleteBuffers(1, &buffer));
+    glCall(glDeleteBuffers(1, &ibo));
     glCall(glDeleteVertexArrays(1, &vao));
     glCall(glDeleteProgram(shader));
+    if (tex0 != 0) glDeleteTextures(1, &tex0);
     glfwTerminate();
     return 0;
 }
