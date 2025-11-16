@@ -16,9 +16,15 @@ bool firstMouse = true;
 float lastX = LARGURA / 2.0f;
 float lastY = ALTURA  / 2.0f;
 
-std::string SHADER = "shaders/Casa.glsl";
-//std::string SHADER = "shaders/RayMarching.glsl";
-std::string TITULO = SHADER;
+std::string SHADER_MAIN = "shaders/scene_main.glsl";
+std::vector<std::string> modules = {
+    "shaders/common.glsl",
+    "shaders/house_module.glsl",
+    "shaders/box_module.glsl",
+    "shaders/barrel_module.glsl"
+};
+
+std::string TITULO = "Trabalho 02";
 
 // Uniform locations (global so callbacks can access)
 int u_time_loc = -1;
@@ -299,28 +305,18 @@ int main(void)
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
-
     unsigned int ibo;
     glGenBuffers(1, &ibo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 * sizeof(unsigned int), indices, GL_STATIC_DRAW);
 
-    // --- novo: construir shader via ShaderProgram (módulos + main) ---
-    // assegure-se de ter #include "ShaderProgram.h" no topo do arquivo
-    std::vector<std::string> modules = {
-        "shaders/common.glsl",        // utilitários (pode ser apenas comentário por enquanto)
-        // outros módulos opcionais...
-    };
-
-    ShaderProgram* prog = new ShaderProgram("shaders/vertex.glsl", modules, SHADER);
+    ShaderProgram* prog = new ShaderProgram("shaders/vertex.glsl", modules, SHADER_MAIN);
     if (prog->getID() == 0) {
         std::cerr << "Failed to create shader program" << std::endl;
         return -1;
     }
     shaderProgram = prog->getID();
     glUseProgram(shaderProgram);
-
-
 
     // get uniform locations (if missing, locations will be -1; harmless)
     u_time_loc = glGetUniformLocation(shaderProgram, "iTime");

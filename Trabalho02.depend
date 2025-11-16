@@ -240,3 +240,10 @@
 	<glm/glm.hpp>
 	<GL/glew.h>
 
+1763306600 source:/home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+

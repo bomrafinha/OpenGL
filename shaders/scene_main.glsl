@@ -1,0 +1,101 @@
+// scene_main.glsl (main da cena) — já preparado para instanciar módulos
+
+out vec4 FragColor;
+
+uniform float iTime;
+uniform vec3 iResolution;
+uniform vec4 iMouse;
+uniform vec3 iCameraPos;
+uniform vec3 iCameraDir;
+
+const int MAX_MARCHING_STEPS = 300;
+const float MIN_DIST = 0.01;
+const float MAX_DIST = 200.0;
+const float EPSILON = 0.0005;
+
+// declarações das funções dos módulos (se presentes)
+#ifdef HAS_SCENE_HOUSE
+float sceneSDF_house(vec3 p);
+#endif
+#ifdef HAS_BOX
+float sceneSDF_box(vec3 p);
+#endif
+#ifdef HAS_BARREL
+float sceneSDF_barrel(vec3 p);
+#endif
+
+// Combina tudo numa única sceneSDF
+float sceneSDF(vec3 p) {
+    float d = 1e9;
+
+    #ifdef HAS_SCENE_HOUSE
+    d = min(d, sceneSDF_house(p));
+    #endif
+
+    // instanciar 1ª caixa em (-2, 0.5, -1) (centro y = 0.5 para ficar apoiada no piso)
+    #ifdef HAS_BOX
+    float b1 = sceneSDF_box(p - vec3(-2.0, 0.5, -1.0));
+    d = min(d, b1);
+
+    // 2ª caixa em (2, 0.5, 1)
+    float b2 = sceneSDF_box(p - vec3(2.0, 0.5, 1.0));
+    d = min(d, b2);
+    #endif
+
+    // barril em (1.5, 0.6, -2.0) (centered so bottom sits near y=0)
+    #ifdef HAS_BARREL
+    float bar = sceneSDF_barrel(p - vec3(1.5, 0.0, -2.0));
+    d = min(d, bar);
+    #endif
+
+    return d;
+}
+
+// raymarch, normal, render (copiado do padrão)
+float rayMarch(vec3 ro, vec3 rd) {
+    float t = MIN_DIST;
+    for (int i = 0; i < MAX_MARCHING_STEPS; ++i) {
+        float dist = sceneSDF(ro + rd * t);
+        if (dist < EPSILON) return t;
+        t += dist;
+        if (t >= MAX_DIST) break;
+    }
+    return MAX_DIST;
+}
+
+vec3 calcNormal(vec3 p) {
+    float h = 0.0015;
+    return normalize(vec3(
+        sceneSDF(vec3(p.x + h, p.y, p.z)) - sceneSDF(vec3(p.x - h, p.y, p.z)),
+                          sceneSDF(vec3(p.x, p.y + h, p.z)) - sceneSDF(vec3(p.x, p.y - h, p.z)),
+                          sceneSDF(vec3(p.x, p.y, p.z + h)) - sceneSDF(vec3(p.x, p.y, p.z - h))
+    ));
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * iResolution.xy) / iResolution.y;
+
+    vec3 ro = iCameraPos;
+    vec3 forward = normalize(iCameraDir);
+    vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
+    vec3 up = cross(right, forward);
+    vec3 rd = normalize(forward + uv.x * right + uv.y * up);
+
+    float t = rayMarch(ro, rd);
+    vec3 skyColor = vec3(0.5, 0.7, 1.0);
+    vec3 color = skyColor;
+
+    if (t < MAX_DIST) {
+        vec3 p = ro + rd * t;
+        vec3 n = calcNormal(p);
+        float diff = max(dot(n, normalize(vec3(0.0, 8.0, 5.0))), 0.0);
+        vec3 base = vec3(0.8);
+        if (abs(p.y) < 0.15 || dot(n, vec3(0,1,0))>0.95) base = vec3(0.45,0.35,0.22);
+        color = base * (0.2 + 0.8 * diff);
+        float fog = 1.0 - exp(-t * 0.03);
+        color = mix(color, skyColor, clamp(fog, 0.0, 1.0));
+    }
+
+    color = pow(clamp(color, 0.0, 1.0), vec3(0.4545));
+    FragColor = vec4(color, 1.0);
+}
