@@ -20,8 +20,8 @@ std::string SHADER_MAIN = "shaders/scene_main.glsl";
 std::vector<std::string> modules = {
     "shaders/common.glsl",
     "shaders/house_module.glsl",
-    "shaders/box_module.glsl",
-    "shaders/barrel_module.glsl"
+    //"shaders/box_module.glsl",
+    //"shaders/barrel_module.glsl"
 };
 
 std::string TITULO = "Trabalho 02";
