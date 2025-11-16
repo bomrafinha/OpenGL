@@ -6,35 +6,46 @@
 #include <iostream>
 #include <sstream>
 #include "opengl_utils.cpp"
+#include "ShaderProgram.h"
 
-float LARGURA = 1366.0;
-float ALTURA = 768.0;
+float LARGURA = 1366.0f;
+float ALTURA  = 768.0f;
 
 bool lbutton_down = false;
 bool firstMouse = true;
 float lastX = LARGURA / 2.0f;
-float lastY = ALTURA / 2.0f;
+float lastY = ALTURA  / 2.0f;
 
 std::string SHADER = "shaders/Casa.glsl";
 //std::string SHADER = "shaders/RayMarching.glsl";
 std::string TITULO = SHADER;
 
-unsigned int u_time;
-unsigned int u_resolution;
-unsigned int u_mouse;
-unsigned int u_cameraPos;
-unsigned int u_cameraDir;
+// Uniform locations (global so callbacks can access)
+int u_time_loc = -1;
+int u_resolution_loc = -1;
+int u_mouse_loc = -1;
+int u_cameraPos_loc = -1;
+int u_cameraDir_loc = -1;
 
-// Camera
-glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+// Shader program id (global for callbacks)
+unsigned int shaderProgram = 0;
+
+// Camera (default placed back to see the house)
+glm::vec3 cameraPos   = glm::vec3(0.0f, 2.5f, 12.0f);
 glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
-glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
-float yaw = -90.0f;
+glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
+float yaw   = -90.0f;
 float pitch = 0.0f;
-float cameraSpeed = 2.5f;
+float cameraSpeed = 4.5f; // base speed
 float mouseSensitivity = 0.1f;
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
+
+// Orbit-mode state
+bool orbitMode = false;                 // false = free-fly, true = orbit around orbitTarget
+glm::vec3 orbitTarget = glm::vec3(0.0f, 1.0f, 0.0f); // the point we orbit around
+float orbitRadius = glm::length(cameraPos - orbitTarget);
+bool oPressedLastFrame = false;         // debounce for 'O' key
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
@@ -42,54 +53,122 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
         glfwSetWindowShouldClose(window, GLFW_TRUE);
         std::cout << "Pressionado ESC : Saindo da aplicação!" << std::endl;
     }
+
+    // Toggle orbit mode on key press 'O'
+    if (key == GLFW_KEY_O && action == GLFW_PRESS) {
+        orbitMode = !orbitMode;
+        // recompute radius so orbit continues smoothly
+        orbitRadius = glm::length(cameraPos - orbitTarget);
+        std::cout << "[Camera] Orbit mode " << (orbitMode ? "ON" : "OFF") << " (radius=" << orbitRadius << ")\n";
+    }
+}
+
+void updateMouseUniform(double xpos, double ypos)
+{
+    if (u_mouse_loc < 0 || shaderProgram == 0) return;
+    float MOUSE_X = (float) xpos;
+    float MOUSE_Y = ALTURA - (float) ypos;
+    glUseProgram(shaderProgram);
+    if (lbutton_down) {
+        glUniform4f(u_mouse_loc, MOUSE_X, MOUSE_Y, MOUSE_X, MOUSE_Y);
+    } else {
+        glUniform4f(u_mouse_loc, MOUSE_X, MOUSE_Y, 0.0f, 0.0f);
+    }
 }
 
 void processInput(GLFWwindow *window)
 {
     float speed = cameraSpeed * deltaTime;
+    if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) speed *= 4.0f;
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        cameraPos += speed * cameraFront;
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        cameraPos -= speed * cameraFront;
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
-}
+    // Movement behavior depends on orbitMode
+    if (!orbitMode) {
+        // free-fly movement (relative to cameraFront / cameraRight)
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+            cameraPos += speed * cameraFront;
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+            cameraPos -= speed * cameraFront;
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+            cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+            cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
 
-void showMousePosition(GLFWwindow * window, double x, double y)
-{
-    std::stringstream ss;
-    ss << TITULO << " X: " << x << " Y: " << y;
-    glfwSetWindowTitle(window, ss.str().c_str());
+        // vertical movement
+        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+            cameraPos += cameraUp * speed;
+        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+            cameraPos -= cameraUp * speed;
+    } else {
+        // orbit mode: WASD pans the orbitTarget in camera-local XZ plane (so you move the center)
+        glm::vec3 right = glm::normalize(glm::cross(cameraFront, cameraUp));
+        glm::vec3 forwardXZ = glm::normalize(glm::vec3(cameraFront.x, 0.0f, cameraFront.z));
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+            orbitTarget += forwardXZ * speed;
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+            orbitTarget -= forwardXZ * speed;
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+            orbitTarget -= right * speed;
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+            orbitTarget += right * speed;
+        // raise/lower target
+        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+            orbitTarget += cameraUp * speed;
+        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+            orbitTarget -= cameraUp * speed;
+    }
+
+    // fallback keyboard rotation (arrows) — updates yaw/pitch and cameraFront
+    float rotSpeed = 60.0f * deltaTime; // degrees / sec
+    if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  yaw -= rotSpeed;
+    if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) yaw += rotSpeed;
+    if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    pitch += rotSpeed;
+    if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  pitch -= rotSpeed;
+
+    // clamp pitch and update direction
+    if (pitch > 89.0f) pitch = 89.0f;
+    if (pitch < -89.0f) pitch = -89.0f;
+    glm::vec3 direction;
+    direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+    direction.y = sin(glm::radians(pitch));
+    direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+    cameraFront = glm::normalize(direction);
+
+    // If orbit mode, update cameraPos to keep orbitRadius around orbitTarget
+    if (orbitMode) {
+        cameraPos = orbitTarget - cameraFront * orbitRadius;
+    }
 }
 
 static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
 {
-    showMousePosition(window,xpos,ypos);
+    // small UX: show pos in title
+    std::stringstream ss;
+    ss << TITULO << " X: " << xpos << " Y: " << ypos;
+    glfwSetWindowTitle(window, ss.str().c_str());
 
-    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+    bool rotating = (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
+
+    if (rotating)
     {
         if (firstMouse)
         {
-            lastX = xpos;
-            lastY = ypos;
+            lastX = (float)xpos;
+            lastY = (float)ypos;
             firstMouse = false;
         }
 
-        float xoffset = xpos - lastX;
-        float yoffset = lastY - ypos;
-        lastX = xpos;
-        lastY = ypos;
+        float xoffset = (float)xpos - lastX;
+        float yoffset = lastY - (float)ypos;
+        lastX = (float)xpos;
+        lastY = (float)ypos;
 
         xoffset *= mouseSensitivity;
         yoffset *= mouseSensitivity;
 
-        yaw += xoffset;
+        yaw   += xoffset;
         pitch += yoffset;
 
-        if (pitch > 89.0f) pitch = 89.0f;
+        if (pitch > 89.0f)  pitch = 89.0f;
         if (pitch < -89.0f) pitch = -89.0f;
 
         glm::vec3 direction;
@@ -97,13 +176,17 @@ static void cursor_position_callback(GLFWwindow* window, double xpos, double ypo
         direction.y = sin(glm::radians(pitch));
         direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
         cameraFront = glm::normalize(direction);
+
+        if (orbitMode) {
+            // move camera around the target keeping the radius
+            cameraPos = orbitTarget - cameraFront * orbitRadius;
+        }
+    } else {
+        firstMouse = true;
     }
 
-    float MOUSE_X = (float) xpos;
-    float MOUSE_Y = ALTURA - (float) ypos;
-    if(lbutton_down) {
-        glUniform4f(u_mouse, MOUSE_X, MOUSE_Y, MOUSE_X, MOUSE_Y);
-    }
+    // update mouse uniform for shaders that use it
+    updateMouseUniform(xpos, ypos);
 }
 
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
@@ -111,22 +194,44 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
     if (button == GLFW_MOUSE_BUTTON_LEFT) {
         if(action == GLFW_PRESS) {
             lbutton_down = true;
+            firstMouse = true;
         } else if (action == GLFW_RELEASE) {
             lbutton_down = false;
+            firstMouse = true;
         }
     }
     if (button == GLFW_MOUSE_BUTTON_RIGHT) {
-        if (action == GLFW_RELEASE) {
+        if (action == GLFW_PRESS) {
+            firstMouse = true;
+        } else if (action == GLFW_RELEASE) {
             firstMouse = true;
         }
     }
 }
 
+static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+{
+    float zoomSpeed = 2.5f;
+    if (!orbitMode) {
+        // free-fly zoom: move camera along front
+        cameraPos += cameraFront * (float)yoffset * zoomSpeed;
+    } else {
+        // orbit: change radius
+        orbitRadius -= (float)yoffset * (zoomSpeed);
+        if (orbitRadius < 0.5f) orbitRadius = 0.5f;
+        // keep camera at new radius
+        cameraPos = orbitTarget - cameraFront * orbitRadius;
+    }
+}
+
 void window_size_callback(GLFWwindow* window, int width, int height)
 {
-    LARGURA = width;
-    ALTURA = height;
-    glUniform3f(u_resolution, LARGURA, ALTURA, 0);
+    LARGURA = (float)width;
+    ALTURA  = (float)height;
+    if (u_resolution_loc >= 0 && shaderProgram != 0) {
+        glUseProgram(shaderProgram);
+        glUniform3f(u_resolution_loc, LARGURA, ALTURA, 0.0f);
+    }
 }
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
@@ -145,7 +250,7 @@ int main(void)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    window = glfwCreateWindow(LARGURA, ALTURA, TITULO.c_str(), NULL, NULL);
+    window = glfwCreateWindow((int)LARGURA, (int)ALTURA, TITULO.c_str(), NULL, NULL);
     if (!window)
     {
         glfwTerminate();
@@ -155,6 +260,7 @@ int main(void)
     glfwSetKeyCallback(window, key_callback);
     glfwSetCursorPosCallback(window, cursor_position_callback);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
+    glfwSetScrollCallback(window, scroll_callback);
     glfwSetInputMode(window, GLFW_STICKY_MOUSE_BUTTONS, GLFW_TRUE);
     glfwSetWindowSizeCallback(window, window_size_callback);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
@@ -182,71 +288,95 @@ int main(void)
     };
 
     unsigned int vao;
-    glCall( glGenVertexArrays(1, &vao) );
-    glCall( glBindVertexArray(vao) );
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
 
     unsigned int buffer;
     glGenBuffers(1, &buffer);
     glBindBuffer(GL_ARRAY_BUFFER, buffer);
     glBufferData(GL_ARRAY_BUFFER, 4 * 2 * sizeof(float), positions, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), 0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+
 
     unsigned int ibo;
     glGenBuffers(1, &ibo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 * sizeof(unsigned int), indices, GL_STATIC_DRAW);
 
-    std::string vertexShader = parseShader("shaders/vertex.glsl");
-    std::string fragmentShader = parseShader(SHADER.c_str());
+    // --- novo: construir shader via ShaderProgram (módulos + main) ---
+    // assegure-se de ter #include "ShaderProgram.h" no topo do arquivo
+    std::vector<std::string> modules = {
+        "shaders/common.glsl",        // utilitários (pode ser apenas comentário por enquanto)
+        // outros módulos opcionais...
+    };
 
-    unsigned int shader = createShaders(vertexShader, fragmentShader);
+    ShaderProgram* prog = new ShaderProgram("shaders/vertex.glsl", modules, SHADER);
+    if (prog->getID() == 0) {
+        std::cerr << "Failed to create shader program" << std::endl;
+        return -1;
+    }
+    shaderProgram = prog->getID();
+    glUseProgram(shaderProgram);
 
-    glCall( glUseProgram(0) );
-    glCall( glBindBuffer(GL_ARRAY_BUFFER, 0) );
-    glCall( glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0) );
-    glCall( glBindVertexArray(0) );
 
-    glCall(glUseProgram(shader));
 
-    glUniform4f(u_mouse, 0.0f, 0.0f, 0.0f, 0.0f);
+    // get uniform locations (if missing, locations will be -1; harmless)
+    u_time_loc = glGetUniformLocation(shaderProgram, "iTime");
+    u_resolution_loc = glGetUniformLocation(shaderProgram, "iResolution");
+    u_mouse_loc = glGetUniformLocation(shaderProgram, "iMouse");
+    u_cameraPos_loc = glGetUniformLocation(shaderProgram, "iCameraPos");
+    u_cameraDir_loc = glGetUniformLocation(shaderProgram, "iCameraDir");
 
-    u_time = glGetUniformLocation(shader, "iTime");
-    u_resolution = glGetUniformLocation(shader, "iResolution");
-    u_mouse = glGetUniformLocation(shader, "iMouse");
-    u_cameraPos = glGetUniformLocation(shader, "iCameraPos");
-    u_cameraDir = glGetUniformLocation(shader, "iCameraDir");
+    // set sensible initial uniform values (if the shader doesn't declare them, calls are ignored)
+    if (u_mouse_loc >= 0)    glUniform4f(u_mouse_loc, 0.0f, 0.0f, 0.0f, 0.0f);
+    if (u_resolution_loc >= 0) glUniform3f(u_resolution_loc, LARGURA, ALTURA, 0.0f);
+    if (u_time_loc >= 0)     glUniform1f(u_time_loc, 0.0f);
+    if (u_cameraPos_loc >= 0) glUniform3f(u_cameraPos_loc, cameraPos.x, cameraPos.y, cameraPos.z);
+    if (u_cameraDir_loc >= 0) glUniform3f(u_cameraDir_loc, cameraFront.x, cameraFront.y, cameraFront.z);
 
-    glCall( glBindVertexArray(vao) );
-    glCall( glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo) );
+    // enable blending (as before)
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    glCall( glEnable(GL_BLEND) );
-    glCall( glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA) );
+    // bind VAO/IBO for drawing
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
 
+    // main loop
     while (!glfwWindowShouldClose(window))
     {
-        float currentFrame = glfwGetTime();
+        float currentFrame = (float)glfwGetTime();
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
         processInput(window);
 
-        glCall(glClear(GL_COLOR_BUFFER_BIT));
-        glCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
+        // update uniforms BEFORE drawing
+        glUseProgram(shaderProgram);
+        if (u_resolution_loc >= 0) glUniform3f(u_resolution_loc, LARGURA, ALTURA, 0.0f);
+        if (u_time_loc >= 0)       glUniform1f(u_time_loc, currentFrame);
+        if (u_cameraPos_loc >= 0)  glUniform3f(u_cameraPos_loc, cameraPos.x, cameraPos.y, cameraPos.z);
+        if (u_cameraDir_loc >= 0)  glUniform3f(u_cameraDir_loc, cameraFront.x, cameraFront.y, cameraFront.z);
+        // mouse uniform updated from cursor callback as well; ensure at least default is set
+        if (u_mouse_loc >= 0 && !lbutton_down) {
+            glUniform4f(u_mouse_loc, 0.0f, 0.0f, 0.0f, 0.0f);
+        }
 
-        glUniform3f(u_resolution, LARGURA, ALTURA, 0);
-        glUniform1f(u_time, currentFrame);
-        glUniform3f(u_cameraPos, cameraPos.x, cameraPos.y, cameraPos.z);
-        glUniform3f(u_cameraDir, cameraFront.x, cameraFront.y, cameraFront.z);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // draw fullscreen quad
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glCall( glDeleteBuffers(1, &buffer) );
-    glCall( glDeleteVertexArrays(1, &vao) );
-    glCall( glDeleteProgram(shader) );
+    // cleanup
+    glDeleteBuffers(1, &buffer);
+    glDeleteVertexArrays(1, &vao);
+    glDeleteProgram(shaderProgram);
     glfwTerminate();
     return 0;
 }

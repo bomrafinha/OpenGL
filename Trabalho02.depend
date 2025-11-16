@@ -164,7 +164,7 @@
 	<intrin.h>
 	<arm_neon.h>
 
-1763257225 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+1763306241 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<glm/glm.hpp>
@@ -173,6 +173,7 @@
 	<iostream>
 	<sstream>
 	"opengl_utils.cpp"
+	"ShaderProgram.h"
 
 1763220943 /home/rafinha/Projetos/Trabalho_CG_02/shader_m.h
 	<GL/glew.h>
@@ -232,4 +233,10 @@
 	<iostream>
 	<fstream>
 	<sstream>
+
+1763305822 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
 

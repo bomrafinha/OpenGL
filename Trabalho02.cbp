@@ -40,12 +40,7 @@
 		</Compiler>
 		<Unit filename="camera.h" />
 		<Unit filename="main.cpp" />
-		<Unit filename="mesh_primitives.cpp" />
-		<Unit filename="mesh_primitives.h" />
-		<Unit filename="renderer.cpp" />
-		<Unit filename="renderer.h" />
-		<Unit filename="scene_builder.cpp" />
-		<Unit filename="scene_builder.h" />
+		<Unit filename="opengl_utils.cpp" />
 		<Unit filename="shader_m.h" />
 		<Unit filename="stb_image.cpp" />
 		<Unit filename="stb_image.h" />
