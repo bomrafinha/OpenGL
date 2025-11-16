@@ -1,92 +1,167 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
-#include "stb_image.h"
-
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-
-#include "shader_m.h"
-#include "camera.h"
-#include "mesh_primitives.h"
-#include "scene_builder.h"
-#include "renderer.h"
-
-#include <vector>
 #include <iostream>
-#include <fstream>
+#include <sstream>
+#include "opengl_utils.cpp"
 
-void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-void mouse_callback(GLFWwindow* window, double xpos, double ypos);
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
-void processInput(GLFWwindow *window);
-unsigned int loadTexture(const char *path);
+float LARGURA = 1366.0;
+float ALTURA = 768.0;
 
-// settings
-const unsigned int SCR_WIDTH = 800;
-const unsigned int SCR_HEIGHT = 600;
-
-// camera
-Camera camera(glm::vec3(1.0f, 1.0f, 5.0f));
-float lastX = SCR_WIDTH / 2.0f;
-float lastY = SCR_HEIGHT / 2.0f;
+bool lbutton_down = false;
 bool firstMouse = true;
+float lastX = LARGURA / 2.0f;
+float lastY = ALTURA / 2.0f;
 
-// timing
+std::string SHADER = "shaders/Casa.glsl";
+//std::string SHADER = "shaders/RayMarching.glsl";
+std::string TITULO = SHADER;
+
+unsigned int u_time;
+unsigned int u_resolution;
+unsigned int u_mouse;
+unsigned int u_cameraPos;
+unsigned int u_cameraDir;
+
+// Camera
+glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+float yaw = -90.0f;
+float pitch = 0.0f;
+float cameraSpeed = 2.5f;
+float mouseSensitivity = 0.1f;
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
-// lighting
-glm::vec3 lightPos(1.2f, 1.0f, 2.0f);
-
-int textura = 1;
-
-// mouse sensitivity (ajuste aqui)
-float mouseSensitivity = 1.0f;
-
-// a cena construída (lista de objetos)
-std::vector<SceneObject> scene;
-
-int main()
+static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    // glfw: initialize and configure
-    // ------------------------------
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        std::cout << "Pressionado ESC : Saindo da aplicação!" << std::endl;
+    }
+}
+
+void processInput(GLFWwindow *window)
+{
+    float speed = cameraSpeed * deltaTime;
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        cameraPos += speed * cameraFront;
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        cameraPos -= speed * cameraFront;
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
+}
+
+void showMousePosition(GLFWwindow * window, double x, double y)
+{
+    std::stringstream ss;
+    ss << TITULO << " X: " << x << " Y: " << y;
+    glfwSetWindowTitle(window, ss.str().c_str());
+}
+
+static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
+{
+    showMousePosition(window,xpos,ypos);
+
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+    {
+        if (firstMouse)
+        {
+            lastX = xpos;
+            lastY = ypos;
+            firstMouse = false;
+        }
+
+        float xoffset = xpos - lastX;
+        float yoffset = lastY - ypos;
+        lastX = xpos;
+        lastY = ypos;
+
+        xoffset *= mouseSensitivity;
+        yoffset *= mouseSensitivity;
+
+        yaw += xoffset;
+        pitch += yoffset;
+
+        if (pitch > 89.0f) pitch = 89.0f;
+        if (pitch < -89.0f) pitch = -89.0f;
+
+        glm::vec3 direction;
+        direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+        direction.y = sin(glm::radians(pitch));
+        direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+        cameraFront = glm::normalize(direction);
+    }
+
+    float MOUSE_X = (float) xpos;
+    float MOUSE_Y = ALTURA - (float) ypos;
+    if(lbutton_down) {
+        glUniform4f(u_mouse, MOUSE_X, MOUSE_Y, MOUSE_X, MOUSE_Y);
+    }
+}
+
+void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
+{
+    if (button == GLFW_MOUSE_BUTTON_LEFT) {
+        if(action == GLFW_PRESS) {
+            lbutton_down = true;
+        } else if (action == GLFW_RELEASE) {
+            lbutton_down = false;
+        }
+    }
+    if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+        if (action == GLFW_RELEASE) {
+            firstMouse = true;
+        }
+    }
+}
+
+void window_size_callback(GLFWwindow* window, int width, int height)
+{
+    LARGURA = width;
+    ALTURA = height;
+    glUniform3f(u_resolution, LARGURA, ALTURA, 0);
+}
+
+void framebuffer_size_callback(GLFWwindow* window, int width, int height)
+{
+    glViewport(0, 0, width, height);
+}
+
+int main(void)
+{
+    GLFWwindow* window;
+
+    if (!glfwInit())
+        return -1;
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-#ifdef __APPLE__
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-#endif
-
-    // glfw window creation
-    // --------------------
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
-    if (window == NULL)
+    window = glfwCreateWindow(LARGURA, ALTURA, TITULO.c_str(), NULL, NULL);
+    if (!window)
     {
-        std::cout << "Failed to create GLFW window" << std::endl;
         glfwTerminate();
         return -1;
     }
-    glfwMakeContextCurrent(window);
 
-    // limit FPS to monitor refresh (V-Sync) — evita FPS absurdamente altos e ajuda no comportamento consistente da câmera
+    glfwSetKeyCallback(window, key_callback);
+    glfwSetCursorPosCallback(window, cursor_position_callback);
+    glfwSetMouseButtonCallback(window, mouse_button_callback);
+    glfwSetInputMode(window, GLFW_STICKY_MOUSE_BUTTONS, GLFW_TRUE);
+    glfwSetWindowSizeCallback(window, window_size_callback);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+    glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
-    // enable raw mouse motion if available (optional)
-    if (glfwRawMouseMotionSupported())
-        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
-
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glfwSetScrollCallback(window, scroll_callback);
-
-    // tell GLFW to capture our mouse
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-
-    // glew: load all OpenGL function pointers
-    // ---------------------------------------
     if(glewInit()!=GLEW_OK) {
         std::cout << "Ocorreu um erro iniciando GLEW!" << std::endl;
     } else {
@@ -94,194 +169,84 @@ int main()
         std::cout << glGetString(GL_VERSION) << std::endl;
     }
 
-    // configure global opengl state
-    // -----------------------------
-    glEnable(GL_DEPTH_TEST);
+    float positions[] = {
+        -1.0f, -1.0f,
+         1.0f, -1.0f,
+         1.0f,  1.0f,
+        -1.0f,  1.0f
+    };
 
-        // shaders para pipeline texturizado/outline
-    Shader unlitShader("shaders/unlit_texture.vs", "shaders/unlit_texture.fs");
-    Shader outlineShader("shaders/outline.vs", "shaders/outline.fs");
+    unsigned int indices[] = {
+      0, 1, 2,
+      2, 3, 0
+    };
 
-    unlitShader.use();
-    unlitShader.setInt("tex0", 0);
+    unsigned int vao;
+    glCall( glGenVertexArrays(1, &vao) );
+    glCall( glBindVertexArray(vao) );
 
-    // renderer simples que usa os dois shaders
-    Renderer renderer(&unlitShader, &outlineShader);
+    unsigned int buffer;
+    glGenBuffers(1, &buffer);
+    glBindBuffer(GL_ARRAY_BUFFER, buffer);
+    glBufferData(GL_ARRAY_BUFFER, 4 * 2 * sizeof(float), positions, GL_STATIC_DRAW);
 
-        // --- criar primitivas (meshes) usando as novas funções ---
-    Mesh cubeMesh = createCubeMesh();       // certifique-se que createCubeMesh usa os mesmos dados do cubo antigo
-    Mesh planeMesh = createPlaneMesh(1.0f);
-    Mesh cylMesh = createCylinderMesh(20);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), 0);
+    glEnableVertexAttribArray(0);
 
-    // --- carregar texturas (coloque arquivos em resources/textures/) ---
-    unsigned int texWall = loadTexture("resources/textures/wall.png");
-    unsigned int texWood = loadTexture("resources/textures/wood.png");
-    unsigned int texTile = loadTexture("resources/textures/tile.png");
-    unsigned int texFabric = loadTexture("resources/textures/fabric.png");
+    unsigned int ibo;
+    glGenBuffers(1, &ibo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 * sizeof(unsigned int), indices, GL_STATIC_DRAW);
 
-    //buildSampleHouse(scene, cubeMesh, planeMesh, cylMesh, texWall, texWood, texTile);
-    buildSampleHouse(scene, cubeMesh, planeMesh, cylMesh, texWall, texWood, texTile, texFabric);
+    std::string vertexShader = parseShader("shaders/vertex.glsl");
+    std::string fragmentShader = parseShader(SHADER.c_str());
 
-    // 1) garantir base
-    for (auto &o : scene) o.outline = false;
+    unsigned int shader = createShaders(vertexShader, fragmentShader);
 
-    // 2) reativar apenas os objetos que devem ter contorno
-    for (auto &o : scene) {
-        if (o.name == "table_top" || o.name == "sofa_seat" || o.name == "bed_base" || o.name == "nightstand")
-            o.outline = true;
-    }
+    glCall( glUseProgram(0) );
+    glCall( glBindBuffer(GL_ARRAY_BUFFER, 0) );
+    glCall( glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0) );
+    glCall( glBindVertexArray(0) );
+
+    glCall(glUseProgram(shader));
+
+    glUniform4f(u_mouse, 0.0f, 0.0f, 0.0f, 0.0f);
+
+    u_time = glGetUniformLocation(shader, "iTime");
+    u_resolution = glGetUniformLocation(shader, "iResolution");
+    u_mouse = glGetUniformLocation(shader, "iMouse");
+    u_cameraPos = glGetUniformLocation(shader, "iCameraPos");
+    u_cameraDir = glGetUniformLocation(shader, "iCameraDir");
+
+    glCall( glBindVertexArray(vao) );
+    glCall( glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo) );
+
+    glCall( glEnable(GL_BLEND) );
+    glCall( glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA) );
 
     while (!glfwWindowShouldClose(window))
     {
-        // per-frame time logic
         float currentFrame = glfwGetTime();
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
-        // input
         processInput(window);
 
-        // atualizar possíveis animações da cena (se tiver)
-        lightPos.x = 1.0f + sin(glfwGetTime()) * 2.0f;
-        lightPos.y = sin(glfwGetTime() / 2.0f) * 1.0f;
+        glCall(glClear(GL_COLOR_BUFFER_BIT));
+        glCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
 
-        // render
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glUniform3f(u_resolution, LARGURA, ALTURA, 0);
+        glUniform1f(u_time, currentFrame);
+        glUniform3f(u_cameraPos, cameraPos.x, cameraPos.y, cameraPos.z);
+        glUniform3f(u_cameraDir, cameraFront.x, cameraFront.y, cameraFront.z);
 
-        // calcular projection e view UMA VEZ por frame
-        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
-                                                (float)SCR_WIDTH / (float)SCR_HEIGHT,
-                                                0.1f, 100.0f);
-        glm::mat4 view = camera.GetViewMatrix();
-
-        // 1) desenha a cena com texturas (normal)
-        renderer.drawTextured(scene, view, projection);
-
-        // 2) desenha os outlines por cima (depois)
-        //renderer.drawOutline(scene, view, projection);
-
-        // swap buffers e processar events
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    // opcional: liberar meshes
-    glDeleteVertexArrays(1, &cubeMesh.VAO);
-    glDeleteBuffers(1, &cubeMesh.VBO);
-    glDeleteVertexArrays(1, &planeMesh.VAO);
-    glDeleteBuffers(1, &planeMesh.VBO);
-    glDeleteVertexArrays(1, &cylMesh.VAO);
-    glDeleteBuffers(1, &cylMesh.VBO);
-
-    // glfw: terminate, clearing all previously allocated GLFW resources.
-    // ------------------------------------------------------------------
+    glCall( glDeleteBuffers(1, &buffer) );
+    glCall( glDeleteVertexArrays(1, &vao) );
+    glCall( glDeleteProgram(shader) );
     glfwTerminate();
     return 0;
-}
-
-// process all input: query GLFW whether relevant keys are pressed/released this frame and react accordingly
-// ---------------------------------------------------------------------------------------------------------
-void processInput(GLFWwindow *window)
-{
-    static double lastPressTime = 0.0;
-    double currentTime = glfwGetTime();
-
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        camera.ProcessKeyboard(FORWARD, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        camera.ProcessKeyboard(BACKWARD, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        camera.ProcessKeyboard(LEFT, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        camera.ProcessKeyboard(RIGHT, deltaTime);
-
-    if (glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS && currentTime - lastPressTime > 0.3) {
-        textura = ! textura;
-        lastPressTime = currentTime;
-    }
-}
-
-// glfw: whenever the window size changed (by OS or user resize) this callback function executes
-// ---------------------------------------------------------------------------------------------
-void framebuffer_size_callback(GLFWwindow* window, int width, int height)
-{
-    // make sure the viewport matches the new window dimensions; note that width and
-    // height will be significantly larger than specified on retina displays.
-    glViewport(0, 0, width, height);
-}
-
-
-// glfw: whenever the mouse moves, this callback is called
-// -------------------------------------------------------
-void mouse_callback(GLFWwindow* window, double xpos, double ypos)
-{
-    if (firstMouse)
-    {
-        lastX = xpos;
-        lastY = ypos;
-        firstMouse = false;
-    }
-
-    float xoffset = (float)(xpos - lastX);
-    float yoffset = (float)(lastY - ypos); // reversed since y-coordinates go from bottom to top
-
-    lastX = (float)xpos;
-    lastY = (float)ypos;
-
-    // apply sensitivity (não multiplicar por deltaTime)
-    xoffset *= mouseSensitivity;
-    yoffset *= mouseSensitivity;
-
-    camera.ProcessMouseMovement(xoffset, yoffset);
-}
-
-// glfw: whenever the mouse scroll wheel scrolls, this callback is called
-// ----------------------------------------------------------------------
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
-{
-    camera.ProcessMouseScroll(yoffset);
-}
-
-// utility function for loading a 2D texture from file
-// ---------------------------------------------------
-unsigned int loadTexture(char const * path)
-{
-    unsigned int textureID;
-    glGenTextures(1, &textureID);
-
-    int width, height, nrComponents;
-    unsigned char *data = stbi_load(path, &width, &height, &nrComponents, 0);
-    if (data)
-    {
-        std::cout << "Loaded texture: " << path << " (" << width << "x" << height << "), components=" << nrComponents << std::endl;
-        GLenum format;
-        if (nrComponents == 1)
-            format = GL_RED;
-        else if (nrComponents == 3)
-            format = GL_RGB;
-        else if (nrComponents == 4)
-            format = GL_RGBA;
-
-        glBindTexture(GL_TEXTURE_2D, textureID);
-        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        stbi_image_free(data);
-    }
-    else
-    {
-        std::cout << "Texture failed to load at path: " << path << std::endl;
-        stbi_image_free(data);
-    }
-
-    return textureID;
 }

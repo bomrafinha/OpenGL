@@ -164,21 +164,15 @@
 	<intrin.h>
 	<arm_neon.h>
 
-1763247523 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+1763257225 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
-	"stb_image.h"
 	<glm/glm.hpp>
 	<glm/gtc/matrix_transform.hpp>
 	<glm/gtc/type_ptr.hpp>
-	"shader_m.h"
-	"camera.h"
-	"mesh_primitives.h"
-	"scene_builder.h"
-	"renderer.h"
-	<vector>
 	<iostream>
-	<fstream>
+	<sstream>
+	"opengl_utils.cpp"
 
 1763220943 /home/rafinha/Projetos/Trabalho_CG_02/shader_m.h
 	<GL/glew.h>
@@ -224,4 +218,18 @@
 1763248861 source:/home/rafinha/Projetos/Trabalho_CG_02/scene_builder.cpp
 	"scene_builder.h"
 	<glm/gtc/matrix_transform.hpp>
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
 
