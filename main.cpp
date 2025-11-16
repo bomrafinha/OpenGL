@@ -119,17 +119,17 @@ int main()
     unsigned int texTile = loadTexture("resources/textures/tile.png");
     unsigned int texFabric = loadTexture("resources/textures/fabric.png");
 
-        // construir a cena com objetos (usa função que você adicionou, no scene_builder.cpp)
-    buildSampleHouse(scene, cubeMesh, planeMesh, cylMesh, texWall, texWood, texTile);
+    //buildSampleHouse(scene, cubeMesh, planeMesh, cylMesh, texWall, texWood, texTile);
+    buildSampleHouse(scene, cubeMesh, planeMesh, cylMesh, texWall, texWood, texTile, texFabric);
 
-// --- DEBUG / fix temporário: desliga TODOS os outlines PARA TESTE ---
-for (auto &o : scene) {
-    o.outline = false;
-}
-// já tem: for (auto &o : scene) o.outline = false;
-// agora reativa apenas a perna da mesa (teste)
-//scene[12].outline = true; // ou procurar por name == "table_leg"
-//std::cout << "DEBUG: scene[12].outline = " << scene[12].outline << std::endl;
+    // 1) garantir base
+    for (auto &o : scene) o.outline = false;
+
+    // 2) reativar apenas os objetos que devem ter contorno
+    for (auto &o : scene) {
+        if (o.name == "table_top" || o.name == "sofa_seat" || o.name == "bed_base" || o.name == "nightstand")
+            o.outline = true;
+    }
 
     while (!glfwWindowShouldClose(window))
     {
@@ -159,7 +159,7 @@ for (auto &o : scene) {
         renderer.drawTextured(scene, view, projection);
 
         // 2) desenha os outlines por cima (depois)
-        renderer.drawOutline(scene, view, projection);
+        //renderer.drawOutline(scene, view, projection);
 
         // swap buffers e processar events
         glfwSwapBuffers(window);

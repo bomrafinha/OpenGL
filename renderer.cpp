@@ -41,27 +41,29 @@ void Renderer::drawTextured(const std::vector<SceneObject>& scene, const glm::ma
 
 void Renderer::drawOutline(const std::vector<SceneObject>& scene, const glm::mat4& view, const glm::mat4& proj)
 {
+    // garantir estado básico
     glEnable(GL_DEPTH_TEST);
 
     // Não escrever no depth buffer durante a pass de outline
     glDepthMask(GL_FALSE);
 
+    // Usar LEQUAL para permitir sobreposição com a mesma profundidade
     GLint prevDepthFunc;
     glGetIntegerv(GL_DEPTH_FUNC, &prevDepthFunc);
     glDepthFunc(GL_LEQUAL);
 
-    // usar culling front para desenhar a casca externa
+    // Usar culling FRONT para a casca externa (scale+draw backfaces)
     glEnable(GL_CULL_FACE);
     glCullFace(GL_FRONT);
 
     outline->use();
     outline->setMat4("view", view);
     outline->setMat4("projection", proj);
-    outline->setVec3("color", 0.0f, 0.0f, 0.0f); // cor do contorno
+    outline->setVec3("color", 0.0f, 0.0f, 0.0f);
 
     for (const auto &o : scene) {
         if (!o.outline) continue;
-        if (o.mesh.vertexCount == 0) continue; // pula meshes vazios
+        if (o.mesh.vertexCount == 0) continue; // pular meshes vazios
 
         // ESCALA PEQUENA: ajuste fino entre 1.01f e 1.03f
         glm::mat4 modelScaled = glm::scale(o.model, glm::vec3(1.02f));
@@ -75,6 +77,7 @@ void Renderer::drawOutline(const std::vector<SceneObject>& scene, const glm::mat
     glDepthMask(GL_TRUE);
     glDepthFunc(prevDepthFunc);
     glCullFace(GL_BACK);
-    glDisable(GL_CULL_FACE); // opcional: deixe conforme seu padrão
+    // opcional: deixe culling habilitado se o resto do seu pipeline espera isto
+    // glDisable(GL_CULL_FACE);
     glBindVertexArray(0);
 }

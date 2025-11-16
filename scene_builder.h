@@ -12,4 +12,5 @@ struct SceneObject {
     bool outline = true; // novo: por padrão desenha outline, permitimos desligar por objeto
 };
 
-void buildSampleHouse(std::vector<SceneObject>& out, const Mesh& cube, const Mesh& plane, const Mesh& cyl, GLuint texWall, GLuint texWood, GLuint texTile);
+// ADICIONADO texFabric no final da lista de parâmetros
+void buildSampleHouse(std::vector<SceneObject>& out, const Mesh& cube, const Mesh& plane, const Mesh& cyl, GLuint texWall, GLuint texWood, GLuint texTile, GLuint texFabric);
