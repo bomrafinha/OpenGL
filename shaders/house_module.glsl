@@ -121,17 +121,17 @@ float sceneSDF_house(vec3 p) {
     // H1 (Z=H1_Z): Dormitório(sup) / Dormitório(inf)
     float h1_centerX = (LEFT_IN_X + V3_X) * 0.5;
     float h1_halfW = (V3_X - LEFT_IN_X) * 0.5;
-    float wallH1 = thinWallLocal(pl, vec3(h1_centerX, 0.0, H1_Z), vec3(h1_halfW, OUTER_HALF.y, WALL_T * 0.5));
+    float wallH1 = thinWallLocal(pl, vec3(h1_centerX, 0.0, H1_Z), vec3(h1_halfW + 0.07, OUTER_HALF.y, WALL_T * 0.5));
 
     // H2 (Z=H2_Z): Cozinha / Sala
     float h2_centerX = (V2_X + RIGHT_IN_X) * 0.5;
     float h2_halfW = (RIGHT_IN_X - V2_X) * 0.5;
-    float wallH2 = thinWallLocal(pl, vec3(h2_centerX, 0.0, H2_Z), vec3(h2_halfW, OUTER_HALF.y, WALL_T * 0.5));
+    float wallH2 = thinWallLocal(pl, vec3(h2_centerX, 0.0, H2_Z), vec3(h2_halfW + 0.07, OUTER_HALF.y, WALL_T * 0.5));
 
     // V1 (X=V1_X): Dormitório(sup) / Banho
     float v1_centerZ = (H1_Z + TOP_IN_Z) * 0.5;
     float v1_halfD = (TOP_IN_Z - H1_Z) * 0.5;
-    float wallV1 = thinWallLocal(pl, vec3(V1_X, 0.0, v1_centerZ), vec3(WALL_T * 0.5, OUTER_HALF.y, v1_halfD));
+    float wallV1 = thinWallLocal(pl, vec3(V1_X - 0.25, 0.0, v1_centerZ), vec3(WALL_T * 0.5, OUTER_HALF.y, v1_halfD));
 
 //     V2 (X=V2_X): Banho / Cozinha
     float v2_centerZ = (H2_Z + TOP_IN_Z) * 0.5;
@@ -150,9 +150,9 @@ float sceneSDF_house(vec3 p) {
     float doorH2_X = V2_X + (WALL_T * 0.5) + 0.35;
     float doorH2 = boxHoleLocal(pl, vec3(doorH2_X, DOOR_CENTER_PL_Y, H2_Z), vec3(0.35, DOOR_HALF_Y, WALL_T * 0.6));
 
-    float doorV1_Z = H1_Z + (WALL_T * 0.5) + 0.35;
+    float doorV1_Z = H1_Z + (WALL_T * 0.5) + 0.5;
     float doorV1_centerZ = doorV1_Z + ADJUST_DOORV1_Z;
-    float doorV1 = boxHoleLocal(pl, vec3(V1_X, DOOR_CENTER_PL_Y, doorV1_centerZ), vec3(WALL_T * 0.6, DOOR_HALF_Y, 0.35));
+    float doorV1 = boxHoleLocal(pl, vec3(V1_X - 0.25, DOOR_CENTER_PL_Y, doorV1_centerZ), vec3(WALL_T * 0.6, DOOR_HALF_Y, 0.5));
 
     float doorV2_Z = H2_Z + (WALL_T * 0.5) + 0.35;
     float doorV2 = boxHoleLocal(pl, vec3(V2_X, DOOR_CENTER_PL_Y, doorV2_Z), vec3(WALL_T * 0.6, DOOR_HALF_Y, 0.35));
@@ -175,10 +175,21 @@ float sceneSDF_house(vec3 p) {
     vec3 bathWall1Half   = vec3(WALL_T * 0.0, OUTER_HALF.y, (bathMaxZ - bathMinZ) * 0.5);
 
     // small horizontal closure segment (also shifted)
-    vec3 bathWall2Center = vec3((bathMinX + bathMaxX) * 0.5, 0.0, bathMaxZ - WALL_T * 0.5 + (-0.25));
-    vec3 bathWall2Half   = vec3((bathMaxX - bathMinX) * 0.5, OUTER_HALF.y, WALL_T * 0.5);
+    vec3 bathWall2Center = vec3(((bathMinX + bathMaxX) * 0.5) - 0.25, 0.0, bathMaxZ - WALL_T * 0.5 + (-0.25));
+    vec3 bathWall2Half   = vec3(((bathMaxX - bathMinX) * 0.5) + 0.00, OUTER_HALF.y, WALL_T * 0.5);
 
     float bw2 = thinWallLocal(pl, bathWall2Center * (0.5), bathWall2Half);
+
+    // centro do bw2 (usa a mesma transformação aplicada ao criar bw2)
+    vec3 bw2Center = bathWall2Center * 0.5;
+
+    // definicões da porta: largura 0.70m (half = 0.35), altura DOOR_H (centro em DOOR_CENTER_PL_Y)
+    vec3 bw2DoorHalf = vec3(0.35, DOOR_HALF_Y, WALL_T * 0.6);
+    vec3 bw2DoorCenter = vec3(bw2Center.x + 0.25, DOOR_CENTER_PL_Y, bw2Center.z);
+
+    // criar buraco e subtrair da bw2
+    float bw2Door = boxHoleLocal(pl, bw2DoorCenter, bw2DoorHalf);
+    bw2 = opSubtract(bw2, bw2Door);
 
 
     // combina interiores e extras

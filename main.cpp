@@ -48,7 +48,7 @@ float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
 // Orbit-mode state
-bool orbitMode = false;                 // false = free-fly, true = orbit around orbitTarget
+bool orbitMode = true;                 // false = free-fly, true = orbit around orbitTarget
 glm::vec3 orbitTarget = glm::vec3(0.0f, 1.0f, 0.0f); // the point we orbit around
 float orbitRadius = glm::length(cameraPos - orbitTarget);
 bool oPressedLastFrame = false;         // debounce for 'O' key
