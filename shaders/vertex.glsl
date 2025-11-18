@@ -14,4 +14,3 @@ void main()
    gl_Position = pos4;
    v_TexCoord = texCoord;
 };
-

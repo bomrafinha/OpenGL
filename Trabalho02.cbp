@@ -13,7 +13,7 @@
 				<Option compiler="gcc" />
 				<Compiler>
 					<Add option="-g" />
-					<Add directory="/home/krohn/glfw-3.3.2/deps" />
+					<Add directory="/home/rafinha/Documentos/glfw-3.4/deps/" />
 				</Compiler>
 				<Linker>
 					<Add library="/usr/lib/x86_64-linux-gnu/libglfw.so" />
@@ -38,14 +38,11 @@
 			<Add option="-Wall" />
 			<Add option="-fexceptions" />
 		</Compiler>
+		<Unit filename="ShaderProgram.cpp" />
+		<Unit filename="ShaderProgram.h" />
 		<Unit filename="camera.h" />
 		<Unit filename="main.cpp" />
-		<Unit filename="mesh_primitives.cpp" />
-		<Unit filename="mesh_primitives.h" />
-		<Unit filename="renderer.cpp" />
-		<Unit filename="renderer.h" />
-		<Unit filename="scene_builder.cpp" />
-		<Unit filename="scene_builder.h" />
+		<Unit filename="opengl_utils.cpp" />
 		<Unit filename="shader_m.h" />
 		<Unit filename="stb_image.cpp" />
 		<Unit filename="stb_image.h" />
