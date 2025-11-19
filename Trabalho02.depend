@@ -247,3 +247,61 @@
 	<iostream>
 	<algorithm>
 
+1763593813 source:/home/rafinha/Projetos/Trabalho 02 CG/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	<iostream>
+	<sstream>
+	"opengl_utils.cpp"
+	"ShaderProgram.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/stb_image.cpp
+	"stb_image.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+

@@ -140,7 +140,7 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
     // build fragment sources as multiple strings: version header + modules (stripped) + main (stripped)
     std::vector<std::string> fragSources;
     // MUST be the very first string and must start with #version as first characters (no BOM/whitespace)
-    fragSources.push_back(std::string("#version 400 core\n"));
+    fragSources.push_back(std::string("#version 330 core\n"));
 
     for (const auto &modPath : fragModulePaths) {
         std::string s = readFileToString(modPath);

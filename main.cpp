@@ -8,7 +8,9 @@
 #include "opengl_utils.cpp"
 #include "ShaderProgram.h"
 
-float LARGURA = 1366.0f;
+//float LARGURA = 1366.0f;
+//float ALTURA  = 768.0f;
+float LARGURA = 1024.0f;
 float ALTURA  = 768.0f;
 
 bool lbutton_down = false;
@@ -245,6 +247,11 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
+static void error_callback(int error, const char* description)
+{
+    fprintf(stderr, "GLFW error %d: %s\n", error, description ? description : "(null)");
+}
+
 int main(void)
 {
     GLFWwindow* window;
@@ -252,15 +259,19 @@ int main(void)
     if (!glfwInit())
         return -1;
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    //glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    //glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+    //glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     window = glfwCreateWindow((int)LARGURA, (int)ALTURA, TITULO.c_str(), NULL, NULL);
     if (!window)
     {
+        const char* desc = nullptr;
+        int err = glfwGetError(&desc);
+        fprintf(stderr, "glfwCreateWindow returned NULL. glfwGetError() = %d, description = '%s'\n",
+                err, desc ? desc : "(null)");
         glfwTerminate();
-        return -1;
+        return EXIT_FAILURE;
     }
 
     glfwSetKeyCallback(window, key_callback);
