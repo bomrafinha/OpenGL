@@ -1,11 +1,3 @@
-// house_module.glsl
-// Versão limpa (flags removidas) com correções aplicadas permanentemente:
-// - Porta H2 removida (não subtraída)
-// - Porta V1 deslocada em Z por ADJUST_DOORV1_Z
-// - Parede do banheiro adicionada/ajustada
-// NÃO contém #version nem main.
-// Export: sceneSDF_house(vec3 p)
-
 #define HAS_SCENE_HOUSE 1
 
 // primitivas (common.glsl)
