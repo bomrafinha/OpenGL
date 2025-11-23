@@ -22,9 +22,17 @@ std::string SHADER_MAIN = "shaders/scene_main.glsl";
 std::vector<std::string> modules = {
     "shaders/common.glsl",
     "shaders/house_module.glsl",
-    "shaders/house_texture.glsl",
-    "shaders/box_module.glsl",
-    "shaders/barrel_module.glsl"
+    "shaders/objects_common.glsl",
+    "shaders/fridge_module.glsl",
+    "shaders/stove_module.glsl",
+    "shaders/sink_module.glsl",
+    "shaders/cabinet_module.glsl",
+    "shaders/vanity_module.glsl",
+    "shaders/bed_module.glsl",
+    "shaders/wardrobe_module.glsl",
+    "shaders/gas_module.glsl",
+    "shaders/stool_module.glsl",
+    "shaders/house_texture.glsl"
 };
 
 std::string TITULO = "Trabalho 02";

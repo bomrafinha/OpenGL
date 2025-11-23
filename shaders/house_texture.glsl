@@ -3,6 +3,11 @@
 
 precision highp float;
 
+// --- protótipos de helpers (definidos uma vez em objects_common.glsl) ---
+float hash21(vec2 p);
+vec3 triplanarSample(sampler2D tex, vec3 p, vec3 n, float scale);
+float sdPlane(vec3 p, vec3 n, float h);
+
 // UNIFORMS (opcionais)
 uniform sampler2D u_tex_wall;
 uniform sampler2D u_tex_floor;
@@ -10,21 +15,6 @@ uniform int u_useTexWall;
 uniform int u_useTexFloor;
 uniform float u_scale_wall;
 uniform float u_scale_floor;
-
-// triplanar sampler
-vec3 triplanarSample(sampler2D tex, vec3 p, vec3 n, float scale) {
-    vec3 a = texture(tex, p.yz * scale).rgb;
-    vec3 b = texture(tex, p.xz * scale).rgb;
-    vec3 c = texture(tex, p.xy * scale).rgb;
-    vec3 w = abs(n);
-    w /= (w.x + w.y + w.z + 1e-6);
-    return a * w.x + b * w.y + c * w.z;
-}
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
 
 // procedural masonry helpers (per-UV) and triplanar blend
 vec3 procMasonryUV(vec2 uv, float tileW, float tileH) {
@@ -44,6 +34,7 @@ vec3 procMasonryUV(vec2 uv, float tileW, float tileH) {
     brick += n;
     return mix(groutCol, brick, mask);
 }
+
 vec3 procMasonryTriplanar(vec3 p, vec3 n, float tileW, float tileH) {
     vec2 ux = p.yz;
     vec2 uy = p.xz;
@@ -55,6 +46,7 @@ vec3 procMasonryTriplanar(vec3 p, vec3 n, float tileW, float tileH) {
     w /= (w.x + w.y + w.z + 1e-6);
     return a * w.x + b * w.y + c * w.z;
 }
+
 vec3 procPorcelanatoTriplanar(vec3 p, vec3 n, float tileSize) {
     vec3 groutCol = vec3(0.68, 0.68, 0.68);
     float groutW = 0.03;
@@ -213,8 +205,8 @@ bool houseIsFloor(vec3 p) {
     // direct world-space plane distance (robust)
     float dPlane = abs(p.y - FLOOR_Y);
     if (dPlane > 0.09) return false;   // slightly larger tolerance
-        // and within interior rect
-        return pointInsideHouseRect_world(p);
+    // and within interior rect
+    return pointInsideHouseRect_world(p);
 }
 
 // shadeHouse(matId, p, n) -> albedo
