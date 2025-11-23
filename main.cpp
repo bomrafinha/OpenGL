@@ -22,6 +22,7 @@ std::string SHADER_MAIN = "shaders/scene_main.glsl";
 std::vector<std::string> modules = {
     "shaders/common.glsl",
     "shaders/house_module.glsl",
+    "shaders/house_texture.glsl",
     "shaders/box_module.glsl",
     "shaders/barrel_module.glsl"
 };
