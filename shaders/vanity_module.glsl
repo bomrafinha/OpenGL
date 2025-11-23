@@ -7,7 +7,7 @@ uniform float u_scale_vanity;
 
 vec2 mapVanity(vec3 p) {
     // half extents ~ 0.50 x 0.25 x 0.30
-    vec3 hext = vec3(0.50, 0.25, 0.30);
+    vec3 hext = vec3(0.25, 0.5, 0.30);
     float d = sdBox(p, hext);
     return vec2(d, 0.0);
 }

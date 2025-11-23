@@ -7,7 +7,7 @@ uniform float u_scale_gas;
 
 vec2 mapGasCylinder(vec3 p) {
     // Cylinder along Y: height 0.8m, radius 0.18m
-    float hh = 0.4;
+    float hh = 0.35;
     float radius = 0.18;
     float d = sdCylinder(p, radius, hh);
     return vec2(d, 0.0);

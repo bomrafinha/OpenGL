@@ -7,7 +7,7 @@ uniform float u_scale_wardrobe;
 
 vec2 mapWardrobe(vec3 p) {
     // half extents ~ 0.6 x 1.0 x 0.5
-    vec3 hext = vec3(0.6, 1.0, 0.5);
+    vec3 hext = vec3(0.9, 1.0, 0.25);
     float d = sdBox(p, hext);
     return vec2(d, 0.0);
 }

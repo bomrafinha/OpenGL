@@ -1,5 +1,6 @@
 // scene_main.glsl (instancia objetos: fridge, stove, sink, cabinet, vanity, bed, wardrobe, gas, stool)
 // Mantém a lógica de raymarch/sceneSDF e delega shading aos módulos sem alterar geometria.
+
 // Enables modules in scene_main
 #define HAS_FRIDGE 1
 #define HAS_STOVE 1
@@ -79,63 +80,79 @@ vec3 getStoolDetailNormal(vec3 p, vec3 n);
 #endif
 
 // sceneSDF (legacy combine) used for raymarch stepping (keeps instance offsets)
-// We combine house + each object's distance (mapX(...).x). This preserves the original stepping behavior.
+// We combine house + each object's distance (mapX(...).x).
+// This preserves the original stepping behavior.
 float sceneSDF(vec3 p) {
     float d = 1e9;
+
     #ifdef HAS_SCENE_HOUSE
     d = min(d, sceneSDF_house(p));
     #endif
 
-    // Instance positions for objects (centers). Use house constants so positions follow the plan.
+    // Instance positions for objects (centers).
+    // Use house constants so positions follow the plan.
     // Y coordinate = object half-height (so object sits on floor Y=0)
+
     #ifdef HAS_FRIDGE
+    // geladeira junto à parede (âncora correta)
     vec3 fridgePos = vec3(RIGHT_IN_X - 0.6, 0.9, H2_Z - 0.5);
     d = min(d, mapFridge(p - fridgePos).x);
     #endif
 
     #ifdef HAS_STOVE
-    vec3 stovePos  = vec3(RIGHT_IN_X - 1.2, 0.15, H2_Z - 0.5);
-    d = min(d, mapStove(p - stovePos).x);
+    // fogão: instância rotacionada 45° e deslocada para a parede perpendicular (posição ajustada)
+    vec3 stovePos = vec3(RIGHT_IN_X - 0.50, 0.15, H2_Z - 1.75); // posição base — ajuste se precisar
+    // rotaciona o ponto de amostragem para alinhar o stove a +45° (aplica rotação inversa ao ponto)
+    float stoveAngle = radians(90.0);
+    float cs = cos(stoveAngle);
+    float sn = sin(stoveAngle);
+    vec3 rel = p - stovePos;
+    // rotação Y de -angle para transformar ponto mundo -> espaço local do objeto
+    vec3 relRot = vec3(cs * rel.x - sn * rel.z, rel.y, sn * rel.x + cs * rel.z);
+    d = min(d, mapStove(relRot).x);
     #endif
 
+
     #ifdef HAS_SINK
-    vec3 sinkPos   = vec3(RIGHT_IN_X - 1.8, 0.15, H2_Z - 0.5);
+    // pia: alinhada abaixo do armário aéreo (X = -1.7)
+    vec3 sinkPos   = vec3(RIGHT_IN_X - 1.7, 0.15, H2_Z - 0.5);
     d = min(d, mapSink(p - sinkPos).x);
     #endif
 
     #ifdef HAS_CABINET
-    // wall-mounted above the sink/stove
-    vec3 cabinetPos = vec3(RIGHT_IN_X - 1.2, 1.9, H2_Z - 0.5);
+    // armário aéreo: posição correta (âncora)
+    vec3 cabinetPos = vec3(RIGHT_IN_X - 1.7, 1.7, H2_Z - 0.2);
     d = min(d, mapCabinet(p - cabinetPos).x);
     #endif
 
     #ifdef HAS_VANITY
-    // bathroom vanity placed inside the bathroom region (between V1_X and V2_X, near H1_Z..TOP_IN_Z)
-    vec3 vanityPos = vec3((V1_X + V2_X) * 0.5, 0.25, H1_Z + 0.6);
+    // vanity: posicionado no interior do banheiro (centralizado na parede do fundo)
+    vec3 vanityPos = vec3((V1_X + V2_X) - 0.55, 0.25, H1_Z + 1.85);
     d = min(d, mapVanity(p - vanityPos).x);
     #endif
 
     #ifdef HAS_BED
-    // bed placed in one bedroom (left/bottom area)
+    // cama de casal: posição correta (âncora)
     vec3 bedPos = vec3(LEFT_IN_X + 1.2, 0.25, BOTTOM_IN_Z + 1.0);
     d = min(d, mapBed(p - bedPos).x);
     #endif
 
     #ifdef HAS_WARDROBE
-    // wardrobe near the bed
-    vec3 wardrobePos = vec3(LEFT_IN_X + 0.5, 1.0, BOTTOM_IN_Z + 0.4);
+    // guarda-roupas: movido para a parede oposta à cama (H1_Z), dentro do quarto
+    vec3 wardrobePos = vec3(LEFT_IN_X + 1.0, 1.0, H1_Z - 0.25);
     d = min(d, mapWardrobe(p - wardrobePos).x);
     #endif
 
     #ifdef HAS_GAS
-    // gas cylinder near the stove
-    vec3 gasPos = vec3(RIGHT_IN_X - 0.9, 0.4, H2_Z - 0.2);
+    // bujão: movido para a esquerda da pia, seguindo a linha da parede
+
+    vec3 gasPos = vec3(RIGHT_IN_X - 0.2, 0.4, H2_Z - 2.5);
     d = min(d, mapGasCylinder(p - gasPos).x);
     #endif
 
     #ifdef HAS_STOOL
-    // stool in the living area (central low table area)
-    vec3 stoolPos = vec3(0.0, 0.225, -1.2);
+    // tamborete: em frente à pia/bancada
+    vec3 stoolPos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z + 1.2);
     d = min(d, mapStool(p - stoolPos).x);
     #endif
 
@@ -222,13 +239,25 @@ void main() {
             }
             #endif
 
+
             #ifdef HAS_STOVE
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 1.2, 0.15, H2_Z - 0.5);
-                vec2 ms = mapStove(p - pos);
+                vec3 pos = vec3(RIGHT_IN_X - 2.20, 0.15, H2_Z - 0.90); // deve bater com stovePos acima
+                float stoveAngle = radians(90.0);
+                float cs = cos(stoveAngle);
+                float sn = sin(stoveAngle);
+
+                // calcular coordenada local do ponto (aplicar rotação inversa)
+                vec3 rel = p - pos;
+                vec3 relRot = vec3(cs * rel.x - sn * rel.z, rel.y, sn * rel.x + cs * rel.z);
+
+                // normal também precisa ser transformada para o espaço local antes do shade/getDetail
+                vec3 nLocal = vec3(cs * n.x - sn * n.z, n.y, sn * n.x + cs * n.z);
+
+                vec2 ms = mapStove(relRot);
                 if (abs(ms.x) < 0.02) {
-                    n_shaded = getStoveDetailNormal(p - pos, n);
-                    baseColor = shadeStove(ms.y, p - pos, n_shaded);
+                    n_shaded = getStoveDetailNormal(relRot, nLocal);
+                    baseColor = shadeStove(ms.y, relRot, nLocal);
                     handled = true;
                 }
             }
@@ -236,7 +265,7 @@ void main() {
 
             #ifdef HAS_SINK
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 1.8, 0.15, H2_Z - 0.5);
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.15, H2_Z - 0.5);
                 vec2 mk = mapSink(p - pos);
                 if (abs(mk.x) < 0.02) {
                     n_shaded = getSinkDetailNormal(p - pos, n);
@@ -248,7 +277,7 @@ void main() {
 
             #ifdef HAS_CABINET
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 1.2, 1.9, H2_Z - 0.5);
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 1.7, H2_Z - 0.2);
                 vec2 mc = mapCabinet(p - pos);
                 if (abs(mc.x) < 0.02) {
                     n_shaded = getCabinetDetailNormal(p - pos, n);
@@ -260,7 +289,7 @@ void main() {
 
             #ifdef HAS_VANITY
             if (!handled) {
-                vec3 pos = vec3((V1_X + V2_X) * 0.5, 0.25, H1_Z + 0.6);
+                vec3 pos = vec3((V1_X + V2_X) * 0.5, 0.25, H1_Z + 0.25);
                 vec2 mv = mapVanity(p - pos);
                 if (abs(mv.x) < 0.02) {
                     n_shaded = getVanityDetailNormal(p - pos, n);
@@ -284,7 +313,7 @@ void main() {
 
             #ifdef HAS_WARDROBE
             if (!handled) {
-                vec3 pos = vec3(LEFT_IN_X + 0.5, 1.0, BOTTOM_IN_Z + 0.4);
+                vec3 pos = vec3(LEFT_IN_X + 1.5, 1.0, H1_Z - 0.6);
                 vec2 mw = mapWardrobe(p - pos);
                 if (abs(mw.x) < 0.02) {
                     n_shaded = getWardrobeDetailNormal(p - pos, n);
@@ -296,7 +325,7 @@ void main() {
 
             #ifdef HAS_GAS
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 0.9, 0.4, H2_Z - 0.2);
+                vec3 pos = vec3(RIGHT_IN_X - 2.5, 0.4, H2_Z - 0.5);
                 vec2 mg = mapGasCylinder(p - pos);
                 if (abs(mg.x) < 0.02) {
                     n_shaded = getGasDetailNormal(p - pos, n);
@@ -308,7 +337,7 @@ void main() {
 
             #ifdef HAS_STOOL
             if (!handled) {
-                vec3 pos = vec3(0.0, 0.225, -1.2);
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z - 1.2);
                 vec2 ms = mapStool(p - pos);
                 if (abs(ms.x) < 0.02) {
                     n_shaded = getStoolDetailNormal(p - pos, n);
