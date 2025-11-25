@@ -10,13 +10,17 @@ vec2 mapGasCylinder(vec3 p) {
     float hh = 0.35;
     float radius = 0.18;
     float d = sdCylinder(p, radius, hh);
-    return vec2(d, 0.0);
+    return vec2(d, 8.0);
 }
 
 vec3 shadeGasCylinder(float matId, vec3 p, vec3 n) {
     // if (u_useTex_gas == 1) {
     //     return triplanarSample(u_tex_gas, p, n, max(0.001, u_scale_gas));
     // }
+
+
+    return vec3(1.0, 0.0, 0.0);
+
     vec3 base = vec3(0.85, 0.18, 0.18);
     float v = hash21(p.xz * 8.0);
     base *= 0.95 + (v - 0.5) * 0.04;

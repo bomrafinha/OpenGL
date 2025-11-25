@@ -35,10 +35,14 @@ vec2 mapStove(vec3 p) {
     float dBurners = min(min(dB0, dB1), min(dB2, dB3));
     float d = min(dBody, dBurners);
 
-    return vec2(d, 0.0);
+    return vec2(d, 2.0);
 }
 
 vec3 shadeStove(float matId, vec3 p, vec3 n) {
+
+
+    return vec3(1.0, 0.7, 0.2);
+
     // cor base (inox/metal)
     vec3 base = vec3(0.78, 0.79, 0.80);
     float v = hash21(p.xz * 4.0);

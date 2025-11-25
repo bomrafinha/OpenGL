@@ -15,11 +15,15 @@ vec2 mapSink(vec3 p) {
     vec3 benchExt = vec3(0.70, 0.37, 0.35); // meia-altura maior que antes
     // centraliza a caixa em y = benchExt.y para apoiá-la no piso
     float d = sdBox(p - vec3(0.0, benchExt.y, 0.0), benchExt);
-    return vec2(d, 0.0);
+    return vec2(d, 3.0);
 }
 
 vec3 shadeSink(float matId, vec3 p, vec3 n) {
     // cor base da bancada (clara)
+
+
+    return vec3(0.0, 0.0, 1.0);
+
     vec3 base = vec3(0.86, 0.86, 0.85);
     float v = hash21(p.xz * 8.0);
     base *= 0.96 + (v - 0.5) * 0.05;

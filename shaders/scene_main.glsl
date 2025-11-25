@@ -11,6 +11,7 @@
 #define HAS_WARDROBE 1
 #define HAS_GAS 1
 #define HAS_STOOL 1
+#define HAS_BOX 1
 out vec4 FragColor;
 
 uniform float iTime;
@@ -77,6 +78,11 @@ vec3 getGasDetailNormal(vec3 p, vec3 n);
 vec2 mapStool(vec3 p);
 vec3 shadeStool(float matId, vec3 p, vec3 n);
 vec3 getStoolDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_BOX
+vec2 mapBox(vec3 p);
+vec3 shadeBox(float matId, vec3 p, vec3 n);
+vec3 getBoxDetailNormal(vec3 p, vec3 n);
 #endif
 
 // sceneSDF (legacy combine) used for raymarch stepping (keeps instance offsets)
@@ -156,6 +162,12 @@ float sceneSDF(vec3 p) {
     d = min(d, mapStool(p - stoolPos).x);
     #endif
 
+    #ifdef HAS_BOX
+    // caixa colocada próxima ao tamborete (stool)
+    vec3 boxPos = vec3(RIGHT_IN_X - 1.4, 0.35, H2_Z + 2.35);
+    d = min(d, mapBox(p - boxPos).x);
+    #endif
+
     return d;
 }
 
@@ -228,7 +240,8 @@ void main() {
         // 3) other modules: check each instance by calling mapX with p - pos
         if (!handled) {
             #ifdef HAS_FRIDGE
-            {
+            if (!handled) {
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
                 vec3 pos = vec3(RIGHT_IN_X - 0.6, 0.9, H2_Z - 0.5);
                 vec2 mf = mapFridge(p - pos);
                 if (abs(mf.x) < 0.02) {
@@ -239,15 +252,15 @@ void main() {
             }
             #endif
 
-
             #ifdef HAS_STOVE
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 2.20, 0.15, H2_Z - 0.90); // deve bater com stovePos acima
+                // POSIÇÃO E ROTATION ALINHADOS COM A USADA EM sceneSDF
+                vec3 pos = vec3(RIGHT_IN_X - 0.50, 0.15, H2_Z - 1.75);
                 float stoveAngle = radians(90.0);
                 float cs = cos(stoveAngle);
                 float sn = sin(stoveAngle);
 
-                // calcular coordenada local do ponto (aplicar rotação inversa)
+                // coordenada local do ponto (aplica rotação inversa ao ponto)
                 vec3 rel = p - pos;
                 vec3 relRot = vec3(cs * rel.x - sn * rel.z, rel.y, sn * rel.x + cs * rel.z);
 
@@ -265,6 +278,7 @@ void main() {
 
             #ifdef HAS_SINK
             if (!handled) {
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
                 vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.15, H2_Z - 0.5);
                 vec2 mk = mapSink(p - pos);
                 if (abs(mk.x) < 0.02) {
@@ -277,6 +291,7 @@ void main() {
 
             #ifdef HAS_CABINET
             if (!handled) {
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
                 vec3 pos = vec3(RIGHT_IN_X - 1.7, 1.7, H2_Z - 0.2);
                 vec2 mc = mapCabinet(p - pos);
                 if (abs(mc.x) < 0.02) {
@@ -289,7 +304,8 @@ void main() {
 
             #ifdef HAS_VANITY
             if (!handled) {
-                vec3 pos = vec3((V1_X + V2_X) * 0.5, 0.25, H1_Z + 0.25);
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
+                vec3 pos = vec3((V1_X + V2_X) - 0.55, 0.25, H1_Z + 1.85);
                 vec2 mv = mapVanity(p - pos);
                 if (abs(mv.x) < 0.02) {
                     n_shaded = getVanityDetailNormal(p - pos, n);
@@ -301,6 +317,7 @@ void main() {
 
             #ifdef HAS_BED
             if (!handled) {
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
                 vec3 pos = vec3(LEFT_IN_X + 1.2, 0.25, BOTTOM_IN_Z + 1.0);
                 vec2 mb = mapBed(p - pos);
                 if (abs(mb.x) < 0.02) {
@@ -311,9 +328,11 @@ void main() {
             }
             #endif
 
+
             #ifdef HAS_WARDROBE
             if (!handled) {
-                vec3 pos = vec3(LEFT_IN_X + 1.5, 1.0, H1_Z - 0.6);
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF:
+                vec3 pos = vec3(LEFT_IN_X + 1.0, 1.0, H1_Z - 0.25);
                 vec2 mw = mapWardrobe(p - pos);
                 if (abs(mw.x) < 0.02) {
                     n_shaded = getWardrobeDetailNormal(p - pos, n);
@@ -325,7 +344,8 @@ void main() {
 
             #ifdef HAS_GAS
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 2.5, 0.4, H2_Z - 0.5);
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF
+                vec3 pos = vec3(RIGHT_IN_X - 0.2, 0.4, H2_Z - 2.5);
                 vec2 mg = mapGasCylinder(p - pos);
                 if (abs(mg.x) < 0.02) {
                     n_shaded = getGasDetailNormal(p - pos, n);
@@ -337,11 +357,25 @@ void main() {
 
             #ifdef HAS_STOOL
             if (!handled) {
-                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z - 1.2);
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF (stool y = 0.225)
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z + 1.2);
                 vec2 ms = mapStool(p - pos);
                 if (abs(ms.x) < 0.02) {
                     n_shaded = getStoolDetailNormal(p - pos, n);
                     baseColor = shadeStool(ms.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_BOX
+            if (!handled) {
+                // POSIÇÃO ALINHADA COM A USADA EM sceneSDF (box z = H2_Z + 2.35)
+                vec3 pos = vec3(RIGHT_IN_X - 1.4, 0.35, H2_Z + 2.35);
+                vec2 mb = mapBox(p - pos);
+                if (abs(mb.x) < 0.02) {
+                    n_shaded = getBoxDetailNormal(p - pos, n);
+                    baseColor = shadeBox(mb.y, p - pos, n_shaded);
                     handled = true;
                 }
             }

@@ -7,6 +7,10 @@
 #include <sstream>
 #include "opengl_utils.cpp"
 #include "ShaderProgram.h"
+#include <unordered_map>
+#include <memory>
+#include <string>
+#include "Texture.h"
 
 //float LARGURA = 1366.0f;
 //float ALTURA  = 768.0f;
@@ -32,10 +36,13 @@ std::vector<std::string> modules = {
     "shaders/wardrobe_module.glsl",
     "shaders/gas_module.glsl",
     "shaders/stool_module.glsl",
+    "shaders/box_module.glsl",
     "shaders/house_texture.glsl"
 };
 
 std::string TITULO = "Trabalho 02";
+
+static std::unordered_map<std::string, std::unique_ptr<Texture>> g_textures;
 
 // Uniform locations (global so callbacks can access)
 int u_time_loc = -1;
@@ -261,6 +268,47 @@ static void error_callback(int error, const char* description)
     fprintf(stderr, "GLFW error %d: %s\n", error, description ? description : "(null)");
 }
 
+void loadAllTextures(unsigned int program, int startUnit = 2) {
+    int unit = startUnit;
+
+    auto addTex = [&](const std::string &key, const std::string &path, const std::string &uniformName, bool flip = false) {
+        std::cout << "[loadAllTextures] Loading '" << path << "' as '" << key << "'" << std::endl;
+        g_textures[key] = std::make_unique<Texture>(path, flip);
+
+        // bind imediato na unidade atual (como no seu exemplo funcional)
+        g_textures[key]->bind(unit);
+
+        int loc = glGetUniformLocation(program, uniformName.c_str());
+        std::cout << "  -> bound to unit GL_TEXTURE" << unit << "  uniform '" << uniformName << "' loc=" << loc << std::endl;
+        if (loc >= 0) {
+            glUniform1i(loc, unit);
+        } else {
+            std::cout << "  !! uniform not found: " << uniformName << std::endl;
+        }
+
+        GLenum err = glGetError();
+        if (err != GL_NO_ERROR) {
+            std::cout << "  !! GL error after bind/uniform: 0x" << std::hex << err << std::dec << std::endl;
+        }
+
+        unit++;
+    };
+
+    addTex("stool", "resources/textures/stool.jpeg", "u_tex_stool", false);
+    addTex("box",   "resources/textures/box.png",   "u_tex_box",   false);
+
+    int loc = glGetUniformLocation(program, "u_useTex_stool");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_scale_stool");
+    if (loc >= 0) glUniform1f(loc, 1.0f);
+
+    loc = glGetUniformLocation(program, "u_useTex_box");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_scale_box");
+    if (loc >= 0) glUniform1f(loc, 3.0f);
+
+}
+
 int main(void)
 {
     GLFWwindow* window;
@@ -337,6 +385,8 @@ int main(void)
     }
     shaderProgram = prog->getID();
     glUseProgram(shaderProgram);
+
+    loadAllTextures(shaderProgram, 2);
 
     // get uniform locations (if missing, locations will be -1; harmless)
     u_time_loc = glGetUniformLocation(shaderProgram, "iTime");
