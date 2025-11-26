@@ -1,13 +1,10 @@
-// stool_module.glsl
 precision highp float;
 
-// habilitado para usar textura triplanar (não cria classes novas)
 uniform sampler2D u_tex_stool;
 uniform int u_useTex_stool;
 uniform float u_scale_stool;
 
 vec2 mapStool(vec3 p) {
-    // Cylinder: height ~0.45m (hh=0.225), radius ~0.25
     float hh = 0.225;
     float radius = 0.25;
     float d = sdCylinder(p, radius, hh);
@@ -15,12 +12,10 @@ vec2 mapStool(vec3 p) {
 }
 
 vec3 shadeStool(float matId, vec3 p, vec3 n) {
-    // se o host ativar texturas, usa triplanar; caso contrário, fallback procedural
     if (u_useTex_stool == 1) {
         return triplanarSample(u_tex_stool, p, n, max(0.001, u_scale_stool));
     }
-
-    return vec3(1.0, 0.0, 1.0);
+    return vec3(0.7, 0.5, 0.3);
 }
 
 vec3 getStoolDetailNormal(vec3 p, vec3 n) {

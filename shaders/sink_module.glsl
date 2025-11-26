@@ -1,48 +1,31 @@
-// sink_module.glsl
-// Pia / bancada separada (mais alta). Apenas pia — sem cooktop.
-// mapSink(vec3 p) -> vec2(dist, matId)
-// shadeSink(float matId, vec3 p, vec3 n) -> vec3 albedo
-// Sem sampler2D / texturas.
-
 precision highp float;
 
-// Assumimos helpers:
-// float sdBox(vec3 p, vec3 b);
-// float hash21(vec2 p);
+uniform sampler2D u_tex_sink;
+uniform int u_useTex_sink;
 
 vec2 mapSink(vec3 p) {
-    // bancada/pia mais alta: extents (largura, altura, profundidade)
-    vec3 benchExt = vec3(0.70, 0.37, 0.35); // meia-altura maior que antes
-    // centraliza a caixa em y = benchExt.y para apoiá-la no piso
+    vec3 benchExt = vec3(0.70, 0.37, 0.35);
     float d = sdBox(p - vec3(0.0, benchExt.y, 0.0), benchExt);
     return vec2(d, 3.0);
 }
 
 vec3 shadeSink(float matId, vec3 p, vec3 n) {
-    // cor base da bancada (clara)
-
-
-    return vec3(0.0, 0.0, 1.0);
+    if (u_useTex_sink == 1) {
+        return triplanarSample(u_tex_sink, p, n, 1.0);
+    }
 
     vec3 base = vec3(0.86, 0.86, 0.85);
-    float v = hash21(p.xz * 8.0);
-    base *= 0.96 + (v - 0.5) * 0.05;
-
-    // desenhar a cuba no tampo: se face superior
     if (n.y > 0.7) {
         vec2 pos = p.xz;
-        // cuba retangular (relativa ao centro da bancada)
-        vec2 basinCenter = vec2(-0.15, 0.0); // ligeiro recuo para a parede
+        vec2 basinCenter = vec2(-0.15, 0.0);
         float basinHalfX = 0.28;
         float basinHalfZ = 0.12;
         vec2 d = pos - basinCenter;
         if (abs(d.x) < basinHalfX && abs(d.y) < basinHalfZ) {
-            // cor do interior da cuba
             vec3 basinCol = vec3(0.78, 0.80, 0.86);
             return mix(base, basinCol, 0.95);
         }
     }
-
     return base;
 }
 
