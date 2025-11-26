@@ -69,7 +69,7 @@ static unsigned int compileShader(unsigned int type, const std::string& source) 
     glCall(glShaderSource(id, 1, &src, nullptr));
     glCall(glCompileShader(id));
 
-    // tratar erros
+     
     int result;
     glCall(glGetShaderiv(id, GL_COMPILE_STATUS, &result));
     if(result==GL_FALSE) {
