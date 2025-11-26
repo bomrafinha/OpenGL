@@ -1,0 +1,6 @@
+GLEW OK!
+4.5 (Core Profile) Mesa 25.0.7-0ubuntu0.25.04.2
+Loaded texture: resources/textures/wall.png (512x512), components=4
+Loaded texture: resources/textures/wood.png (512x512), components=4
+Loaded texture: resources/textures/tile.png (512x512), components=4
+Loaded texture: resources/textures/fabric.png (512x512), components=4

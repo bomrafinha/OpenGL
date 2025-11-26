@@ -147,8 +147,7 @@
 1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/stb_image.cpp
 	"stb_image.h"
 
-1763220943 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
-	"stb_image.h"
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
 	<stdio.h>
 	<stdlib.h>
 	<stdarg.h>
@@ -164,7 +163,7 @@
 	<intrin.h>
 	<arm_neon.h>
 
-1764034123 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+1764121010 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<glm/glm.hpp>
@@ -224,7 +223,7 @@
 	"scene_builder.h"
 	<glm/gtc/matrix_transform.hpp>
 
-1763688821 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<iostream>
@@ -238,7 +237,7 @@
 	<fstream>
 	<sstream>
 
-1763688821 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
 	<string>
 	<vector>
 	<glm/glm.hpp>

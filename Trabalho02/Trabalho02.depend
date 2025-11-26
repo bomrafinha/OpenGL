@@ -1,0 +1,368 @@
+# depslib dependency file v1.0
+1605556668 source:/home/krohn/LinguagemC/GLFW_Iluminacao_1b/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	"stb_image.h"
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	"shader_m.h"
+	"camera.h"
+	<iostream>
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	"stb_image.h"
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	"shader_m.h"
+	"camera.h"
+	<iostream>
+
+1603045863 /home/krohn/LinguagemC/GLFW_Iluminacao_1b/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1605555989 /home/krohn/LinguagemC/GLFW_Iluminacao_1b/shader_m.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<string>
+	<fstream>
+	<sstream>
+	<iostream>
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<string>
+	<fstream>
+	<sstream>
+	<iostream>
+
+1605555997 /home/krohn/LinguagemC/GLFW_Iluminacao_1b/camera.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<vector>
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<vector>
+
+1603045934 source:/home/krohn/LinguagemC/GLFW_Iluminacao_1b/stb_image.cpp
+	"stb_image.h"
+	"stb_image.h"
+
+1603045934 source:/mnt/1Tera/LinguagemC/GLFW_Iluminacao_1b/stb_image.cpp
+	"stb_image.h"
+
+1603045863 /mnt/1Tera/LinguagemC/GLFW_Iluminacao_1b/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1762436205 source:/mnt/1Tera/LinguagemC/GLFW_Iluminacao_1b/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	"stb_image.h"
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	"shader_m.h"
+	"camera.h"
+	<iostream>
+
+1605555989 /mnt/1Tera/LinguagemC/GLFW_Iluminacao_1b/shader_m.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<string>
+	<fstream>
+	<sstream>
+	<iostream>
+
+1605555997 /mnt/1Tera/LinguagemC/GLFW_Iluminacao_1b/camera.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<vector>
+
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/GLFW_Iluminacao_1b/stb_image.cpp
+	"stb_image.h"
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/GLFW_Iluminacao_1b/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/stb_image.cpp
+	"stb_image.h"
+
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1764121010 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	<iostream>
+	<sstream>
+	"opengl_utils.cpp"
+	"ShaderProgram.h"
+	<unordered_map>
+	<memory>
+	<string>
+	"Texture.h"
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/shader_m.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<string>
+	<fstream>
+	<sstream>
+	<iostream>
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/camera.h
+	<GL/glew.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<vector>
+
+1763236460 /home/rafinha/Projetos/Trabalho_CG_02/mesh_primitives.h
+	<GL/glew.h>
+	<vector>
+
+1763247446 /home/rafinha/Projetos/Trabalho_CG_02/scene_builder.h
+	"mesh_primitives.h"
+	<glm/glm.hpp>
+	<vector>
+	<string>
+
+1763241342 /home/rafinha/Projetos/Trabalho_CG_02/renderer.h
+	<vector>
+	<glm/glm.hpp>
+	"scene_builder.h"
+	"shader_m.h"
+
+1763239190 source:/home/rafinha/Projetos/Trabalho_CG_02/mesh_primitives.cpp
+	"mesh_primitives.h"
+	<glm/glm.hpp>
+	<cmath>
+
+1763246982 source:/home/rafinha/Projetos/Trabalho_CG_02/renderer.cpp
+	<GL/glew.h>
+	"renderer.h"
+	<glm/gtc/matrix_transform.hpp>
+	<iostream>
+
+1763248861 source:/home/rafinha/Projetos/Trabalho_CG_02/scene_builder.cpp
+	"scene_builder.h"
+	<glm/gtc/matrix_transform.hpp>
+
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763688821 source:/home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763688952 source:/home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763594208 source:/home/rafinha/Projetos/Trabalho 02 CG/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	<iostream>
+	<sstream>
+	"opengl_utils.cpp"
+	"ShaderProgram.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763593987 source:/home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/stb_image.cpp
+	"stb_image.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763934217 source:/home/rafinha/Projetos/Trabalho_CG_02/Texture.cpp
+	"Texture.h"
+	"stb_image.h"
+	<iostream>
+
+1757026208 /home/rafinha/Projetos/Trabalho_CG_02/Texture.h
+	<GL/glew.h>
+	<string>
+
+1763688821 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763688952 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763688821 /home/rafinha/Projetos/Trabalho_CG_02/Teste/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/stb_image.cpp
+	"stb_image.h"
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/Teste/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763934217 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/Texture.cpp
+	"Texture.h"
+	"stb_image.h"
+	<iostream>
+
+1757026208 /home/rafinha/Projetos/Trabalho_CG_02/Teste/Texture.h
+	<GL/glew.h>
+	<string>
+

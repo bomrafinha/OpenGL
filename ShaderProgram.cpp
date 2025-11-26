@@ -4,7 +4,7 @@
 #include <iostream>
 #include <algorithm>
 
-// Helper: read file
+ 
 std::string ShaderProgram::readFileToString(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in.is_open()) {
@@ -16,8 +16,8 @@ std::string ShaderProgram::readFileToString(const std::string& path) {
     return ss.str();
 }
 
-// Helper: remove any "#version" lines from a shader source and strip BOM at start.
-// Keeps other lines intact.
+ 
+ 
 static std::string removeVersionDirectivesAndBOM(const std::string& src) {
     std::istringstream iss(src);
     std::string line;
@@ -26,7 +26,7 @@ static std::string removeVersionDirectivesAndBOM(const std::string& src) {
     while (std::getline(iss, line)) {
         if (firstLine) {
             firstLine = false;
-            // strip UTF-8 BOM if present
+             
             if (line.size() >= 3 &&
                 (unsigned char)line[0] == 0xEF &&
                 (unsigned char)line[1] == 0xBB &&
@@ -34,11 +34,11 @@ static std::string removeVersionDirectivesAndBOM(const std::string& src) {
                 line = line.substr(3);
             }
         }
-        // trim leading whitespace for check
+         
         size_t p = line.find_first_not_of(" \t\r");
         std::string trimmed = (p == std::string::npos) ? std::string() : line.substr(p);
         if (!trimmed.empty()) {
-            // if the trimmed line starts with "#version", skip it entirely
+             
             if (trimmed.rfind("#version", 0) == 0) {
                 continue;
             }
@@ -115,16 +115,16 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
                                            const std::vector<std::string>& fragModulePaths,
                                            const std::string& fragMainPath)
 {
-    // read vertex
+     
     std::string vertSrc = readFileToString(vertexPath);
     if (vertSrc.empty()) {
         std::cerr << "ShaderProgram: empty vertex shader: " << vertexPath << std::endl;
         return false;
     }
 
-    // make sure vertex shader has #version on first line (we won't remove it here).
-    // (If the vertex file had BOM or leading whitespace, driver may error; ensure your vertex.glsl begins with #version)
-    // compile vertex shader
+     
+     
+     
     GLuint vs = glCreateShader(GL_VERTEX_SHADER);
     const char* vptr = vertSrc.c_str();
     glShaderSource(vs, 1, &vptr, nullptr);
@@ -137,9 +137,9 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
         return false;
     }
 
-    // build fragment sources as multiple strings: version header + modules (stripped) + main (stripped)
+     
     std::vector<std::string> fragSources;
-    // MUST be the very first string and must start with #version as first characters (no BOM/whitespace)
+     
     fragSources.push_back(std::string("#version 330 core\n"));
 
     for (const auto &modPath : fragModulePaths) {
@@ -148,7 +148,7 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
             std::cerr << "ShaderProgram: warning, empty frag module: " << modPath << std::endl;
             continue;
         }
-        // remove any #version lines and BOM from module
+         
         s = removeVersionDirectivesAndBOM(s);
         fragSources.push_back(std::string("// module: ") + modPath + "\n");
         fragSources.push_back(s + "\n");
@@ -164,7 +164,7 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
     fragSources.push_back(std::string("// main: ") + fragMainPath + "\n");
     fragSources.push_back(mainFrag + "\n");
 
-    // compile fragment shader from multiple strings
+     
     GLuint fs = glCreateShader(GL_FRAGMENT_SHADER);
     std::vector<const char*> fragCStrs;
     fragCStrs.reserve(fragSources.size());
@@ -180,7 +180,7 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
         return false;
     }
 
-    // link program
+     
     GLuint prog = glCreateProgram();
     glAttachShader(prog, vs);
     glAttachShader(prog, fs);
@@ -195,13 +195,13 @@ bool ShaderProgram::compileShaderFromFiles(const std::string& vertexPath,
         return false;
     }
 
-    // cleanup shaders (they are linked)
+     
     glDetachShader(prog, vs);
     glDetachShader(prog, fs);
     glDeleteShader(vs);
     glDeleteShader(fs);
 
-    // store program id
+     
     programID = prog;
     return true;
 }

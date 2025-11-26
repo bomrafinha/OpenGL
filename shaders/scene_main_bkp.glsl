@@ -1,5 +1,5 @@
-// scene_main.glsl (pequena alteração: usa houseIsFloor quando mapHouse não reivindica)
-// Substitua apenas este arquivo no seu projeto (ou cole o bloco de decisão no main).
+ 
+ 
 
 out vec4 FragColor;
 
@@ -14,16 +14,16 @@ const float MIN_DIST = 0.01;
 const float MAX_DIST = 200.0;
 const float EPSILON = 0.0005;
 
-// módulos (declarações mínimas)
+ 
 #ifdef HAS_SCENE_HOUSE
 float sceneSDF_house(vec3 p);
-vec2 mapHouse(vec3 p);               // returns (dWalls, matId)
+vec2 mapHouse(vec3 p);                
 vec3 shadeHouse(float matId, vec3 p, vec3 n);
 vec3 getHouseDetailNormal(vec3 p, vec3 n);
-bool houseIsFloor(vec3 p);           // NEW exported helper
+bool houseIsFloor(vec3 p);            
 #endif
 
-// sceneSDF (legacy combine) used for raymarch stepping (keeps instance offsets)
+ 
 float sceneSDF(vec3 p) {
     float d = 1e9;
     #ifdef HAS_SCENE_HOUSE
@@ -75,7 +75,7 @@ void main() {
 
         #ifdef HAS_SCENE_HOUSE
         {
-            vec2 mh = mapHouse(p); // (dWalls, matId)
+            vec2 mh = mapHouse(p);  
             float dWalls = mh.x;
             float matId = mh.y;
             if (dWalls < 0.02) {
@@ -86,18 +86,18 @@ void main() {
         }
         #endif
 
-        // if not walls, check for house floor explicitly
+         
         #ifdef HAS_SCENE_HOUSE
         if (!handled) {
             if (houseIsFloor(p)) {
                 n_shaded = getHouseDetailNormal(p, n);
-                baseColor = shadeHouse(0.0, p, n_shaded); // matId not needed for floor
+                baseColor = shadeHouse(0.0, p, n_shaded);  
                 handled = true;
             }
         }
         #endif
 
-        // other modules (boxes, barrel) with instance offsets
+         
         if (!handled) {
 
         }

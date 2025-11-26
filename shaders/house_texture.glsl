@@ -1,14 +1,14 @@
-// house_texture.glsl (adicionada função houseIsFloor)
-// Substitua este arquivo no seu projeto. Não altera geometria.
+ 
+ 
 
 precision highp float;
 
-// --- protótipos de helpers (definidos uma vez em objects_common.glsl) ---
+ 
 float hash21(vec2 p);
 vec3 triplanarSample(sampler2D tex, vec3 p, vec3 n, float scale);
 float sdPlane(vec3 p, vec3 n, float h);
 
-// UNIFORMS (opcionais)
+ 
 uniform sampler2D u_tex_wall;
 uniform sampler2D u_tex_floor;
 uniform int u_useTexWall;
@@ -16,7 +16,7 @@ uniform int u_useTexFloor;
 uniform float u_scale_wall;
 uniform float u_scale_floor;
 
-// procedural masonry helpers (per-UV) and triplanar blend
+ 
 vec3 procMasonryUV(vec2 uv, float tileW, float tileH) {
     float row = floor(uv.y / tileH);
     float offset = mod(row, 2.0) * 0.5 * tileW;
@@ -60,22 +60,22 @@ vec3 procPorcelanatoTriplanar(vec3 p, vec3 n, float tileSize) {
     float ny = hash21(idy) * 0.06;
     float nz = hash21(idz) * 0.06;
 
-    // Cor da face do azulejo
+     
     vec3 tileX = vec3(0.92 + nx*0.1, 0.92 + nx*0.06, 0.92 + nx*0.06);
     vec3 tileY = vec3(0.92 + ny*0.1, 0.92 + ny*0.06, 0.92 + ny*0.06);
     vec3 tileZ = vec3(0.92 + nz*0.1, 0.92 + nz*0.06, 0.92 + nz*0.06);
 
-    // Máscara e blend para o plano YZ
+     
     vec2 fx = fract(ux);
     float maskX = step(groutW, fx.x) * step(groutW, fx.y) * step(groutW, 1.0 - fx.x) * step(groutW, 1.0 - fx.y);
     vec3 a = mix(groutCol, tileX, maskX);
 
-    // Máscara e blend para o plano XZ
+     
     vec2 fy = fract(uy);
     float maskY = step(groutW, fy.x) * step(groutW, fy.y) * step(groutW, 1.0 - fy.x) * step(groutW, 1.0 - fy.y);
     vec3 b = mix(groutCol, tileY, maskY);
 
-    // Máscara e blend para o plano XY
+     
     vec2 fz = fract(uz);
     float maskZ = step(groutW, fz.x) * step(groutW, fz.y) * step(groutW, 1.0 - fz.x) * step(groutW, 1.0 - fz.y);
     vec3 c = mix(groutCol, tileZ, maskZ);
@@ -85,17 +85,10 @@ vec3 procPorcelanatoTriplanar(vec3 p, vec3 n, float tileSize) {
     return a * w.x + b * w.y + c * w.z;
 }
 
-// ---------- Dependências assumidas do house_module.glsl ----------
-/*
- * const float HALF_H, OUTER_HALF.x/.z, WALL_T, FLOOR_Y;
- * const float LEFT_IN_X, RIGHT_IN_X, TOP_IN_Z, BOTTOM_IN_Z;
- * const float V1_X, V2_X, V3_X, H1_Z, H2_Z;
- * float thinWallLocal(vec3 pl, vec3 center, vec3 halfExt);
- * float boxHoleLocal(vec3 pl, vec3 center, vec3 halfSize);
- * float sceneSDF_house(vec3 p);
- */
+ 
+ 
 
-// local distance helpers (ignore floor plane)
+ 
 float distWallFront_local(vec3 p) {
     vec3 pl = p - vec3(0.0, HALF_H, 0.0);
     vec3 frontCenter = vec3(0.0, 0.0, -OUTER_HALF.z + WALL_T * 0.5);
@@ -168,7 +161,7 @@ float distExtraBathWall_local(vec3 p) {
     return min(bw1, bw2);
 }
 
-// pointInsideHouseRect_world (world-space rectangle)
+ 
 bool pointInsideHouseRect_world(vec3 p) {
     float minX = -OUTER_HALF.x + WALL_T;
     float maxX =  OUTER_HALF.x - WALL_T;
@@ -182,7 +175,7 @@ bool pointInsideHouseRect_world(vec3 p) {
     return true;
 }
 
-// mapHouse: distance to walls only (ignores floor)
+ 
 vec2 mapHouse(vec3 p) {
     float best = 1e9;
     float id = 0.0;
@@ -200,18 +193,18 @@ vec2 mapHouse(vec3 p) {
     return vec2(best, id);
 }
 
-// houseIsFloor(p): explicit test used by main to decide floor shading
+ 
 bool houseIsFloor(vec3 p) {
-    // direct world-space plane distance (robust)
+     
     float dPlane = abs(p.y - FLOOR_Y);
-    if (dPlane > 0.09) return false;   // slightly larger tolerance
-    // and within interior rect
+    if (dPlane > 0.09) return false;    
+     
     return pointInsideHouseRect_world(p);
 }
 
-// shadeHouse(matId, p, n) -> albedo
+ 
 vec3 shadeHouse(float matId, vec3 p, vec3 n) {
-    // use explicit plane test inside as well (defensive)
+     
     float dPlane = abs(p.y - FLOOR_Y);
     if (dPlane < 0.09 && pointInsideHouseRect_world(p)) {
         if (u_useTexFloor == 1) return triplanarSample(u_tex_floor, p, n, max(0.001, u_scale_floor));
@@ -221,7 +214,7 @@ vec3 shadeHouse(float matId, vec3 p, vec3 n) {
     return procMasonryTriplanar(p, n, 0.24, 0.07);
 }
 
-// small bump normal
+ 
 vec3 getHouseDetailNormal(vec3 p, vec3 n) {
     float bump = 0.02;
     float h = hash21(p.xz * 10.0);
