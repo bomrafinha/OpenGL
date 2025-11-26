@@ -19,6 +19,7 @@
 					<Add library="/usr/lib/x86_64-linux-gnu/libglfw.so" />
 					<Add library="/usr/lib/x86_64-linux-gnu/libGL.so" />
 					<Add library="/usr/lib/x86_64-linux-gnu/libGLEW.so" />
+					<LinkerExe value="CppCompiler" />
 				</Linker>
 			</Target>
 			<Target title="Release">
@@ -40,6 +41,8 @@
 		</Compiler>
 		<Unit filename="ShaderProgram.cpp" />
 		<Unit filename="ShaderProgram.h" />
+		<Unit filename="Texture.cpp" />
+		<Unit filename="Texture.h" />
 		<Unit filename="camera.h" />
 		<Unit filename="main.cpp" />
 		<Unit filename="opengl_utils.cpp" />

@@ -1,5 +1,13 @@
-// scene_main.glsl (main da cena) — já preparado para instanciar módulos
-
+#define HAS_FRIDGE 1
+#define HAS_STOVE 1
+#define HAS_SINK 1
+#define HAS_CABINET 1
+#define HAS_VANITY 1
+#define HAS_BED 1
+#define HAS_WARDROBE 1
+#define HAS_GAS 1
+#define HAS_STOOL 1
+#define HAS_BOX 1
 out vec4 FragColor;
 
 uniform float iTime;
@@ -13,18 +21,65 @@ const float MIN_DIST = 0.01;
 const float MAX_DIST = 200.0;
 const float EPSILON = 0.0005;
 
-// declarações das funções dos módulos (se presentes)
 #ifdef HAS_SCENE_HOUSE
 float sceneSDF_house(vec3 p);
-#endif
-#ifdef HAS_BOX
-float sceneSDF_box(vec3 p);
-#endif
-#ifdef HAS_BARREL
-float sceneSDF_barrel(vec3 p);
+vec2 mapHouse(vec3 p);
+vec3 shadeHouse(float matId, vec3 p, vec3 n);
+vec3 getHouseDetailNormal(vec3 p, vec3 n);
+bool houseIsFloor(vec3 p);
 #endif
 
-// Combina tudo numa única sceneSDF
+#ifdef HAS_FRIDGE
+vec2 mapFridge(vec3 p);
+vec3 shadeFridge(float matId, vec3 p, vec3 n);
+vec3 getFridgeDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_STOVE
+vec2 mapStove(vec3 p);
+vec3 shadeStove(float matId, vec3 p, vec3 n);
+vec3 getStoveDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_SINK
+vec2 mapSink(vec3 p);
+vec3 shadeSink(float matId, vec3 p, vec3 n);
+vec3 getSinkDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_CABINET
+vec2 mapCabinet(vec3 p);
+vec3 shadeCabinet(float matId, vec3 p, vec3 n);
+vec3 getCabinetDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_VANITY
+vec2 mapVanity(vec3 p);
+vec3 shadeVanity(float matId, vec3 p, vec3 n);
+vec3 getVanityDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_BED
+vec2 mapBed(vec3 p);
+vec3 shadeBed(float matId, vec3 p, vec3 n);
+vec3 getBedDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_WARDROBE
+vec2 mapWardrobe(vec3 p);
+vec3 shadeWardrobe(float matId, vec3 p, vec3 n);
+vec3 getWardrobeDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_GAS
+vec2 mapGasCylinder(vec3 p);
+vec3 shadeGasCylinder(float matId, vec3 p, vec3 n);
+vec3 getGasDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_STOOL
+vec2 mapStool(vec3 p);
+vec3 shadeStool(float matId, vec3 p, vec3 n);
+vec3 getStoolDetailNormal(vec3 p, vec3 n);
+#endif
+#ifdef HAS_BOX
+vec2 mapBox(vec3 p);
+vec3 shadeBox(float matId, vec3 p, vec3 n);
+vec3 getBoxDetailNormal(vec3 p, vec3 n);
+#endif
+
 float sceneSDF(vec3 p) {
     float d = 1e9;
 
@@ -32,26 +87,64 @@ float sceneSDF(vec3 p) {
     d = min(d, sceneSDF_house(p));
     #endif
 
-    // instanciar 1ª caixa em (-2, 0.5, -1) (centro y = 0.5 para ficar apoiada no piso)
-    #ifdef HAS_BOX
-    float b1 = sceneSDF_box(p - vec3(-2.0, 0.5, -1.0));
-    d = min(d, b1);
-
-    // 2ª caixa em (2, 0.5, 1)
-    float b2 = sceneSDF_box(p - vec3(2.0, 0.5, 1.0));
-    d = min(d, b2);
+    #ifdef HAS_FRIDGE
+    vec3 fridgePos = vec3(RIGHT_IN_X - 0.6, 0.9, H2_Z - 0.5);
+    d = min(d, mapFridge(p - fridgePos).x);
     #endif
 
-    // barril em (1.5, 0.6, -2.0) (centered so bottom sits near y=0)
-    #ifdef HAS_BARREL
-    float bar = sceneSDF_barrel(p - vec3(1.5, 0.0, -2.0));
-    d = min(d, bar);
+    #ifdef HAS_STOVE
+    vec3 stovePos = vec3(RIGHT_IN_X - 0.50, 0.15, H2_Z - 1.75);
+    float stoveAngle = radians(90.0);
+    float cs = cos(stoveAngle);
+    float sn = sin(stoveAngle);
+    vec3 rel = p - stovePos;
+    vec3 relRot = vec3(cs * rel.x - sn * rel.z, rel.y, sn * rel.x + cs * rel.z);
+    d = min(d, mapStove(relRot).x);
+    #endif
+
+    #ifdef HAS_SINK
+    vec3 sinkPos   = vec3(RIGHT_IN_X - 1.7, 0.15, H2_Z - 0.5);
+    d = min(d, mapSink(p - sinkPos).x);
+    #endif
+
+    #ifdef HAS_CABINET
+    vec3 cabinetPos = vec3(RIGHT_IN_X - 1.7, 1.7, H2_Z - 0.2);
+    d = min(d, mapCabinet(p - cabinetPos).x);
+    #endif
+
+    #ifdef HAS_VANITY
+    vec3 vanityPos = vec3((V1_X + V2_X) - 0.55, 0.25, H1_Z + 1.85);
+    d = min(d, mapVanity(p - vanityPos).x);
+    #endif
+
+    #ifdef HAS_BED
+    vec3 bedPos = vec3(LEFT_IN_X + 1.2, 0.25, BOTTOM_IN_Z + 1.0);
+    d = min(d, mapBed(p - bedPos).x);
+    #endif
+
+    #ifdef HAS_WARDROBE
+    vec3 wardrobePos = vec3(LEFT_IN_X + 1.0, 1.0, H1_Z - 0.25);
+    d = min(d, mapWardrobe(p - wardrobePos).x);
+    #endif
+
+    #ifdef HAS_GAS
+    vec3 gasPos = vec3(RIGHT_IN_X - 0.2, 0.4, H2_Z - 2.5);
+    d = min(d, mapGasCylinder(p - gasPos).x);
+    #endif
+
+    #ifdef HAS_STOOL
+    vec3 stoolPos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z + 1.2);
+    d = min(d, mapStool(p - stoolPos).x);
+    #endif
+
+    #ifdef HAS_BOX
+    vec3 boxPos = vec3(RIGHT_IN_X - 1.4, 0.35, H2_Z + 2.35);
+    d = min(d, mapBox(p - boxPos).x);
     #endif
 
     return d;
 }
 
-// raymarch, normal, render (copiado do padrão)
 float rayMarch(vec3 ro, vec3 rd) {
     float t = MIN_DIST;
     for (int i = 0; i < MAX_MARCHING_STEPS; ++i) {
@@ -88,10 +181,175 @@ void main() {
     if (t < MAX_DIST) {
         vec3 p = ro + rd * t;
         vec3 n = calcNormal(p);
-        float diff = max(dot(n, normalize(vec3(0.0, 8.0, 5.0))), 0.0);
-        vec3 base = vec3(0.8);
-        if (abs(p.y) < 0.15 || dot(n, vec3(0,1,0))>0.95) base = vec3(0.45,0.35,0.22);
-        color = base * (0.2 + 0.8 * diff);
+
+        bool handled = false;
+        vec3 baseColor = vec3(0.8);
+        vec3 n_shaded = n;
+
+        #ifdef HAS_SCENE_HOUSE
+        {
+            vec2 mh = mapHouse(p);
+            float dWalls = mh.x;
+            float matId = mh.y;
+            if (dWalls < 0.02) {
+                n_shaded = getHouseDetailNormal(p, n);
+                baseColor = shadeHouse(matId, p, n_shaded);
+                handled = true;
+            }
+        }
+        #endif
+
+        #ifdef HAS_SCENE_HOUSE
+        if (!handled) {
+            if (houseIsFloor(p)) {
+                n_shaded = getHouseDetailNormal(p, n);
+                baseColor = shadeHouse(0.0, p, n_shaded);
+                handled = true;
+            }
+        }
+        #endif
+
+        if (!handled) {
+            #ifdef HAS_FRIDGE
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 0.6, 0.9, H2_Z - 0.5);
+                vec2 mf = mapFridge(p - pos);
+                if (abs(mf.x) < 0.02) {
+                    n_shaded = getFridgeDetailNormal(p - pos, n);
+                    baseColor = shadeFridge(mf.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_STOVE
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 0.50, 0.15, H2_Z - 1.75);
+                float stoveAngle = radians(90.0);
+                float cs = cos(stoveAngle);
+                float sn = sin(stoveAngle);
+
+                vec3 rel = p - pos;
+                vec3 relRot = vec3(cs * rel.x - sn * rel.z, rel.y, sn * rel.x + cs * rel.z);
+
+                vec3 nLocal = vec3(cs * n.x - sn * n.z, n.y, sn * n.x + cs * n.z);
+
+                vec2 ms = mapStove(relRot);
+                if (abs(ms.x) < 0.02) {
+                    n_shaded = getStoveDetailNormal(relRot, nLocal);
+                    baseColor = shadeStove(ms.y, relRot, nLocal);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_SINK
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.15, H2_Z - 0.5);
+                vec2 mk = mapSink(p - pos);
+                if (abs(mk.x) < 0.02) {
+                    n_shaded = getSinkDetailNormal(p - pos, n);
+                    baseColor = shadeSink(mk.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_CABINET
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 1.7, H2_Z - 0.2);
+                vec2 mc = mapCabinet(p - pos);
+                if (abs(mc.x) < 0.02) {
+                    n_shaded = getCabinetDetailNormal(p - pos, n);
+                    baseColor = shadeCabinet(mc.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_VANITY
+            if (!handled) {
+                vec3 pos = vec3((V1_X + V2_X) - 0.55, 0.25, H1_Z + 1.85);
+                vec2 mv = mapVanity(p - pos);
+                if (abs(mv.x) < 0.02) {
+                    n_shaded = getVanityDetailNormal(p - pos, n);
+                    baseColor = shadeVanity(mv.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_BED
+            if (!handled) {
+                vec3 pos = vec3(LEFT_IN_X + 1.2, 0.25, BOTTOM_IN_Z + 1.0);
+                vec2 mb = mapBed(p - pos);
+                if (abs(mb.x) < 0.02) {
+                    n_shaded = getBedDetailNormal(p - pos, n);
+                    baseColor = shadeBed(mb.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+
+            #ifdef HAS_WARDROBE
+            if (!handled) {
+                vec3 pos = vec3(LEFT_IN_X + 1.0, 1.0, H1_Z - 0.25);
+                vec2 mw = mapWardrobe(p - pos);
+                if (abs(mw.x) < 0.02) {
+                    n_shaded = getWardrobeDetailNormal(p - pos, n);
+                    baseColor = shadeWardrobe(mw.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_GAS
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 0.2, 0.4, H2_Z - 2.5);
+                vec2 mg = mapGasCylinder(p - pos);
+                if (abs(mg.x) < 0.02) {
+                    n_shaded = getGasDetailNormal(p - pos, n);
+                    baseColor = shadeGasCylinder(mg.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_STOOL
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 1.7, 0.225, H2_Z + 1.2);
+                vec2 ms = mapStool(p - pos);
+                if (abs(ms.x) < 0.02) {
+                    n_shaded = getStoolDetailNormal(p - pos, n);
+                    baseColor = shadeStool(ms.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+
+            #ifdef HAS_BOX
+            if (!handled) {
+                vec3 pos = vec3(RIGHT_IN_X - 1.4, 0.35, H2_Z + 2.35);
+                vec2 mb = mapBox(p - pos);
+                if (abs(mb.x) < 0.02) {
+                    n_shaded = getBoxDetailNormal(p - pos, n);
+                    baseColor = shadeBox(mb.y, p - pos, n_shaded);
+                    handled = true;
+                }
+            }
+            #endif
+        }
+
+        if (!handled) {
+            if (abs(p.y) < 0.15 || dot(n, vec3(0,1,0))>0.95) baseColor = vec3(0.45,0.35,0.22);
+            else baseColor = vec3(0.8);
+        }
+
+        vec3 lightDir = normalize(vec3(0.0, 8.0, 5.0) - p);
+        float diff = max(dot(n_shaded, lightDir), 0.0);
+        color = baseColor * (0.2 + 0.8 * diff);
+
         float fog = 1.0 - exp(-t * 0.03);
         color = mix(color, skyColor, clamp(fog, 0.0, 1.0));
     }

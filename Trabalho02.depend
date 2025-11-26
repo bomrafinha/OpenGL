@@ -147,8 +147,7 @@
 1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/stb_image.cpp
 	"stb_image.h"
 
-1763220943 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
-	"stb_image.h"
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/stb_image.h
 	<stdio.h>
 	<stdlib.h>
 	<stdarg.h>
@@ -164,7 +163,7 @@
 	<intrin.h>
 	<arm_neon.h>
 
-1763325728 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
+1764121010 source:/home/rafinha/Projetos/Trabalho_CG_02/main.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<glm/glm.hpp>
@@ -174,6 +173,10 @@
 	<sstream>
 	"opengl_utils.cpp"
 	"ShaderProgram.h"
+	<unordered_map>
+	<memory>
+	<string>
+	"Texture.h"
 
 1763220943 /home/rafinha/Projetos/Trabalho_CG_02/shader_m.h
 	<GL/glew.h>
@@ -220,30 +223,146 @@
 	"scene_builder.h"
 	<glm/gtc/matrix_transform.hpp>
 
-1763220943 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<iostream>
 	<fstream>
 	<sstream>
 
-1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
+1763688821 source:/home/rafinha/Projetos/Trabalho_CG_02/opengl_utils.cpp
 	<GL/glew.h>
 	<GLFW/glfw3.h>
 	<iostream>
 	<fstream>
 	<sstream>
 
-1763305822 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
+1764150642 /home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.h
 	<string>
 	<vector>
 	<glm/glm.hpp>
 	<GL/glew.h>
 
-1763306600 source:/home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.cpp
+1763688952 source:/home/rafinha/Projetos/Trabalho_CG_02/ShaderProgram.cpp
 	"ShaderProgram.h"
 	<fstream>
 	<sstream>
 	<iostream>
 	<algorithm>
+
+1763594208 source:/home/rafinha/Projetos/Trabalho 02 CG/main.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<glm/glm.hpp>
+	<glm/gtc/matrix_transform.hpp>
+	<glm/gtc/type_ptr.hpp>
+	<iostream>
+	<sstream>
+	"opengl_utils.cpp"
+	"ShaderProgram.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763593987 source:/home/rafinha/Projetos/Trabalho 02 CG/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763592409 source:/home/rafinha/Projetos/Trabalho 02 CG/stb_image.cpp
+	"stb_image.h"
+
+1763592409 /home/rafinha/Projetos/Trabalho 02 CG/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763934217 source:/home/rafinha/Projetos/Trabalho_CG_02/Texture.cpp
+	"Texture.h"
+	"stb_image.h"
+	<iostream>
+
+1757026208 /home/rafinha/Projetos/Trabalho_CG_02/Texture.h
+	<GL/glew.h>
+	<string>
+
+1763688821 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/opengl_utils.cpp
+	<GL/glew.h>
+	<GLFW/glfw3.h>
+	<iostream>
+	<fstream>
+	<sstream>
+
+1763688952 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/ShaderProgram.cpp
+	"ShaderProgram.h"
+	<fstream>
+	<sstream>
+	<iostream>
+	<algorithm>
+
+1763688821 /home/rafinha/Projetos/Trabalho_CG_02/Teste/ShaderProgram.h
+	<string>
+	<vector>
+	<glm/glm.hpp>
+	<GL/glew.h>
+
+1763220943 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/stb_image.cpp
+	"stb_image.h"
+
+1763220943 /home/rafinha/Projetos/Trabalho_CG_02/Teste/stb_image.h
+	"stb_image.h"
+	<stdio.h>
+	<stdlib.h>
+	<stdarg.h>
+	<stddef.h>
+	<stdlib.h>
+	<string.h>
+	<limits.h>
+	<math.h>
+	<stdio.h>
+	<assert.h>
+	<stdint.h>
+	<emmintrin.h>
+	<intrin.h>
+	<arm_neon.h>
+
+1763934217 source:/home/rafinha/Projetos/Trabalho_CG_02/Teste/Texture.cpp
+	"Texture.h"
+	"stb_image.h"
+	<iostream>
+
+1757026208 /home/rafinha/Projetos/Trabalho_CG_02/Teste/Texture.h
+	<GL/glew.h>
+	<string>
 

@@ -7,8 +7,12 @@
 #include <sstream>
 #include "opengl_utils.cpp"
 #include "ShaderProgram.h"
+#include <unordered_map>
+#include <memory>
+#include <string>
+#include "Texture.h"
 
-float LARGURA = 1366.0f;
+float LARGURA = 1024.0f;
 float ALTURA  = 768.0f;
 
 bool lbutton_down = false;
@@ -20,52 +24,55 @@ std::string SHADER_MAIN = "shaders/scene_main.glsl";
 std::vector<std::string> modules = {
     "shaders/common.glsl",
     "shaders/house_module.glsl",
+    "shaders/objects_common.glsl",
+    "shaders/fridge_module.glsl",
+    "shaders/stove_module.glsl",
+    "shaders/sink_module.glsl",
+    "shaders/cabinet_module.glsl",
+    "shaders/vanity_module.glsl",
+    "shaders/bed_module.glsl",
+    "shaders/wardrobe_module.glsl",
+    "shaders/gas_module.glsl",
+    "shaders/stool_module.glsl",
     "shaders/box_module.glsl",
-    "shaders/barrel_module.glsl"
+    "shaders/house_texture.glsl"
 };
 
 std::string TITULO = "Trabalho 02";
 
-// Uniform locations (global so callbacks can access)
+static std::unordered_map<std::string, std::unique_ptr<Texture>> g_textures;
+
 int u_time_loc = -1;
 int u_resolution_loc = -1;
 int u_mouse_loc = -1;
 int u_cameraPos_loc = -1;
 int u_cameraDir_loc = -1;
 
-// Shader program id (global for callbacks)
 unsigned int shaderProgram = 0;
 
-// Camera (default placed back to see the house)
 glm::vec3 cameraPos   = glm::vec3(0.0f, 2.5f, 12.0f);
 glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
 glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
 float yaw   = -90.0f;
 float pitch = 0.0f;
-float cameraSpeed = 4.5f; // base speed
+float cameraSpeed = 4.5f;
 float mouseSensitivity = 0.1f;
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
-// Orbit-mode state
-bool orbitMode = true;                 // false = free-fly, true = orbit around orbitTarget
-glm::vec3 orbitTarget = glm::vec3(0.0f, 1.0f, 0.0f); // the point we orbit around
+bool orbitMode = true;
+glm::vec3 orbitTarget = glm::vec3(0.0f, 1.0f, 0.0f);
 float orbitRadius = glm::length(cameraPos - orbitTarget);
-bool oPressedLastFrame = false;         // debounce for 'O' key
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
     if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, GLFW_TRUE);
-        std::cout << "Pressionado ESC : Saindo da aplicação!" << std::endl;
     }
 
-    // Toggle orbit mode on key press 'O'
     if (key == GLFW_KEY_O && action == GLFW_PRESS) {
         orbitMode = !orbitMode;
-        // recompute radius so orbit continues smoothly
         orbitRadius = glm::length(cameraPos - orbitTarget);
-        std::cout << "[Camera] Orbit mode " << (orbitMode ? "ON" : "OFF") << " (radius=" << orbitRadius << ")\n";
     }
 }
 
@@ -87,9 +94,7 @@ void processInput(GLFWwindow *window)
     float speed = cameraSpeed * deltaTime;
     if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) speed *= 4.0f;
 
-    // Movement behavior depends on orbitMode
     if (!orbitMode) {
-        // free-fly movement (relative to cameraFront / cameraRight)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
             cameraPos += speed * cameraFront;
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
@@ -99,13 +104,11 @@ void processInput(GLFWwindow *window)
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
             cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * speed;
 
-        // vertical movement
         if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
             cameraPos += cameraUp * speed;
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
             cameraPos -= cameraUp * speed;
     } else {
-        // orbit mode: WASD pans the orbitTarget in camera-local XZ plane (so you move the center)
         glm::vec3 right = glm::normalize(glm::cross(cameraFront, cameraUp));
         glm::vec3 forwardXZ = glm::normalize(glm::vec3(cameraFront.x, 0.0f, cameraFront.z));
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
@@ -116,21 +119,18 @@ void processInput(GLFWwindow *window)
             orbitTarget -= right * speed;
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
             orbitTarget += right * speed;
-        // raise/lower target
         if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
             orbitTarget += cameraUp * speed;
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
             orbitTarget -= cameraUp * speed;
     }
 
-    // fallback keyboard rotation (arrows) — updates yaw/pitch and cameraFront
-    float rotSpeed = 60.0f * deltaTime; // degrees / sec
+    float rotSpeed = 60.0f * deltaTime;
     if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  yaw -= rotSpeed;
     if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) yaw += rotSpeed;
     if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    pitch += rotSpeed;
     if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  pitch -= rotSpeed;
 
-    // clamp pitch and update direction
     if (pitch > 89.0f) pitch = 89.0f;
     if (pitch < -89.0f) pitch = -89.0f;
     glm::vec3 direction;
@@ -139,7 +139,6 @@ void processInput(GLFWwindow *window)
     direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
     cameraFront = glm::normalize(direction);
 
-    // If orbit mode, update cameraPos to keep orbitRadius around orbitTarget
     if (orbitMode) {
         cameraPos = orbitTarget - cameraFront * orbitRadius;
     }
@@ -147,7 +146,6 @@ void processInput(GLFWwindow *window)
 
 static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
 {
-    // small UX: show pos in title
     std::stringstream ss;
     ss << TITULO << " X: " << xpos << " Y: " << ypos;
     glfwSetWindowTitle(window, ss.str().c_str());
@@ -184,14 +182,12 @@ static void cursor_position_callback(GLFWwindow* window, double xpos, double ypo
         cameraFront = glm::normalize(direction);
 
         if (orbitMode) {
-            // move camera around the target keeping the radius
             cameraPos = orbitTarget - cameraFront * orbitRadius;
         }
     } else {
         firstMouse = true;
     }
 
-    // update mouse uniform for shaders that use it
     updateMouseUniform(xpos, ypos);
 }
 
@@ -219,13 +215,10 @@ static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
     float zoomSpeed = 2.5f;
     if (!orbitMode) {
-        // free-fly zoom: move camera along front
         cameraPos += cameraFront * (float)yoffset * zoomSpeed;
     } else {
-        // orbit: change radius
         orbitRadius -= (float)yoffset * (zoomSpeed);
         if (orbitRadius < 0.5f) orbitRadius = 0.5f;
-        // keep camera at new radius
         cameraPos = orbitTarget - cameraFront * orbitRadius;
     }
 }
@@ -245,6 +238,57 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
+static void error_callback(int error, const char* description)
+{
+    fprintf(stderr, "GLFW error %d: %s\n", error, description ? description : "(null)");
+}
+
+void loadAllTextures(unsigned int program, int startUnit = 2) {
+    int unit = startUnit;
+
+    auto addTex = [&](const std::string &key, const std::string &path, const std::string &uniformName, bool flip = false) {
+        g_textures[key] = std::make_unique<Texture>(path, flip);
+        g_textures[key]->bind(unit);
+        int loc = glGetUniformLocation(program, uniformName.c_str());
+        if (loc >= 0) {
+            glUniform1i(loc, unit);
+        }
+        unit++;
+    };
+
+    addTex("stool", "resources/textures/stool.jpeg", "u_tex_stool", false);
+    addTex("box", "resources/textures/box.png", "u_tex_box", false);
+    addTex("fridge", "resources/textures/fridge.jpg", "u_tex_fridge", false);
+    addTex("stove", "resources/textures/stove.jpg", "u_tex_stove", false);
+    addTex("sink", "resources/textures/sink.jpg", "u_tex_sink", false);
+    addTex("cabinet", "resources/textures/cabinet.jpg", "u_tex_cabinet", false);
+    addTex("vanity", "resources/textures/vanity.jpg", "u_tex_vanity", false);
+    addTex("bed", "resources/textures/bed.jpg", "u_tex_bed", false);
+    addTex("wardrobe", "resources/textures/wardrobe.jpg", "u_tex_wardrobe", false);
+    addTex("gas", "resources/textures/gas.jpg", "u_tex_gas", false);
+
+    int loc = glGetUniformLocation(program, "u_useTex_stool");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_box");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_fridge");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_stove");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_sink");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_cabinet");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_vanity");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_bed");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_wardrobe");
+    if (loc >= 0) glUniform1i(loc, 1);
+    loc = glGetUniformLocation(program, "u_useTex_gas");
+    if (loc >= 0) glUniform1i(loc, 1);
+}
+
 int main(void)
 {
     GLFWwindow* window;
@@ -252,15 +296,14 @@ int main(void)
     if (!glfwInit())
         return -1;
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
     window = glfwCreateWindow((int)LARGURA, (int)ALTURA, TITULO.c_str(), NULL, NULL);
     if (!window)
     {
+        const char* desc = nullptr;
+        int err = glfwGetError(&desc);
+        fprintf(stderr, "glfwCreateWindow failed. Error: %d, %s\n", err, desc ? desc : "(null)");
         glfwTerminate();
-        return -1;
+        return EXIT_FAILURE;
     }
 
     glfwSetKeyCallback(window, key_callback);
@@ -275,10 +318,9 @@ int main(void)
     glfwSwapInterval(1);
 
     if(glewInit()!=GLEW_OK) {
-        std::cout << "Ocorreu um erro iniciando GLEW!" << std::endl;
+        std::cout << "Erro ao iniciar GLEW!" << std::endl;
     } else {
-        std::cout << "GLEW OK!" << std::endl;
-        std::cout << glGetString(GL_VERSION) << std::endl;
+        std::cout << "GLEW OK - " << glGetString(GL_VERSION) << std::endl;
     }
 
     float positions[] = {
@@ -312,35 +354,32 @@ int main(void)
 
     ShaderProgram* prog = new ShaderProgram("shaders/vertex.glsl", modules, SHADER_MAIN);
     if (prog->getID() == 0) {
-        std::cerr << "Failed to create shader program" << std::endl;
+        std::cerr << "Falha ao criar shader program" << std::endl;
         return -1;
     }
     shaderProgram = prog->getID();
     glUseProgram(shaderProgram);
 
-    // get uniform locations (if missing, locations will be -1; harmless)
+    loadAllTextures(shaderProgram, 2);
+
     u_time_loc = glGetUniformLocation(shaderProgram, "iTime");
     u_resolution_loc = glGetUniformLocation(shaderProgram, "iResolution");
     u_mouse_loc = glGetUniformLocation(shaderProgram, "iMouse");
     u_cameraPos_loc = glGetUniformLocation(shaderProgram, "iCameraPos");
     u_cameraDir_loc = glGetUniformLocation(shaderProgram, "iCameraDir");
 
-    // set sensible initial uniform values (if the shader doesn't declare them, calls are ignored)
     if (u_mouse_loc >= 0)    glUniform4f(u_mouse_loc, 0.0f, 0.0f, 0.0f, 0.0f);
     if (u_resolution_loc >= 0) glUniform3f(u_resolution_loc, LARGURA, ALTURA, 0.0f);
     if (u_time_loc >= 0)     glUniform1f(u_time_loc, 0.0f);
     if (u_cameraPos_loc >= 0) glUniform3f(u_cameraPos_loc, cameraPos.x, cameraPos.y, cameraPos.z);
     if (u_cameraDir_loc >= 0) glUniform3f(u_cameraDir_loc, cameraFront.x, cameraFront.y, cameraFront.z);
 
-    // enable blending (as before)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    // bind VAO/IBO for drawing
     glBindVertexArray(vao);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
 
-    // main loop
     while (!glfwWindowShouldClose(window))
     {
         float currentFrame = (float)glfwGetTime();
@@ -349,27 +388,23 @@ int main(void)
 
         processInput(window);
 
-        // update uniforms BEFORE drawing
         glUseProgram(shaderProgram);
         if (u_resolution_loc >= 0) glUniform3f(u_resolution_loc, LARGURA, ALTURA, 0.0f);
         if (u_time_loc >= 0)       glUniform1f(u_time_loc, currentFrame);
         if (u_cameraPos_loc >= 0)  glUniform3f(u_cameraPos_loc, cameraPos.x, cameraPos.y, cameraPos.z);
         if (u_cameraDir_loc >= 0)  glUniform3f(u_cameraDir_loc, cameraFront.x, cameraFront.y, cameraFront.z);
-        // mouse uniform updated from cursor callback as well; ensure at least default is set
         if (u_mouse_loc >= 0 && !lbutton_down) {
             glUniform4f(u_mouse_loc, 0.0f, 0.0f, 0.0f, 0.0f);
         }
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // draw fullscreen quad
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    // cleanup
     glDeleteBuffers(1, &buffer);
     glDeleteVertexArrays(1, &vao);
     glDeleteProgram(shaderProgram);
